@@ -676,7 +676,7 @@
   // -------------------------------------------------------------------- oracle
   function renderOracle(st) {
     const el = $('oracle');
-    if (st.n < 3) { el.innerHTML = '<p class="dim">The oracle needs at least 3 days of data to see the future.</p>'; return; }
+    if (st.n < 3) { el.innerHTML = `<p class="dim">${PIXEL ? 'Evangeline needs at least 3 days in the goo' : 'The oracle needs at least 3 days of data'} to see the future.</p>`; return; }
     const t = todayKey();
     const target = !entries.has(t) && !isWeekend(t) ? t : nextWorkday(t);
     const last = st.rows[st.rows.length - 1];
@@ -706,8 +706,8 @@
       const when = dayDiff(todayKey(), target) === 0 ? 'today' : dayDiff(todayKey(), target) === 1 ? 'tomorrow' : FULL[wd];
       el.innerHTML = `
         <div class="guess-line">I sense that <b>${when}</b> will be…</div>
-        <div class="oracle-best">${glyph(best)}<div><div class="big">${best === 'MIX' ? 'MIXED' : best}</div><div class="conf">${pct(p[best], 1)}% sure, says the crystal ball</div></div></div>
-        <div class="oracle-why">The tubers whisper of the most common orders, what usually follows ${last[1] === 'MIX' ? 'a mixed day' : last[1]}, and past ${FULL[wd]}s.</div>`;
+        <div class="oracle-best">${glyph(best)}<div><div class="big">${best === 'MIX' ? 'MIXED' : best}</div><div class="conf">${pct(p[best], 1)}% sure, says the goo</div></div></div>
+        <div class="oracle-why">The goo reveals the most common orders, what usually follows ${last[1] === 'MIX' ? 'a mixed day' : last[1]}, and past ${FULL[wd]}s.</div>`;
       return;
     }
     el.innerHTML = `

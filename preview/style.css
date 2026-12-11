@@ -391,8 +391,11 @@ body.dragging-on { user-select: none; -webkit-user-select: none; cursor: grabbin
 
 /* oracle: sponge + speech bubble */
 .oracle-wrap { display: flex; gap: 12px; align-items: flex-start; }
-.seer { flex: 0 0 92px; margin-top: 4px; animation: wobble 2.4s steps(2, start) infinite; }
-.seer svg { width: 92px; height: auto; display: block; }
+.seer { flex: 0 0 96px; margin-top: 4px; animation: wobble 2.4s steps(2, start) infinite; }
+.seer svg { width: 96px; height: auto; display: block; }
+.seer .goo-a { animation: goo 1.2s steps(1, end) infinite; }
+.seer .goo-b { animation: goo 1.2s steps(1, end) infinite reverse; }
+@keyframes goo { 0% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes wobble { 50% { transform: translateY(-3px); } }
 .bubble {
   position: relative; flex: 1; min-width: 0;

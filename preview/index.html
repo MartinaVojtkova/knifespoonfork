@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=202612111420">
 </head>
 <body class="pixel">
   <main>
@@ -64,7 +64,7 @@
 
       <section class="panel oracle-panel">
         <h2>Cutlery Fortune Teller</h2>
-        <p class="note">Evangeline, Jerusalem artichoke and part-time psychic, reads the next order from past days.</p>
+        <p class="note">Evangeline, Jerusalem artichoke and part-time psychic, reads the next order in a pot of mystic goo.</p>
         <div class="oracle-wrap">
           <div class="seer" id="seer" aria-hidden="true"></div>
           <div class="bubble"><div id="oracle"></div></div>
@@ -103,26 +103,29 @@
 
   <div id="tip" class="tip" role="tooltip" hidden></div>
 
-  <script src="../config.js"></script>
-  <script src="../app.js"></script>
+  <script src="../config.js?v=202612111420"></script>
+  <script src="../app.js?v=202612111420"></script>
   <script>
-    // Evangeline, the Cutlery Fortune Teller: a Jerusalem artichoke with turban and crystal ball (pixel art).
+    // Evangeline, the Cutlery Fortune Teller: a Jerusalem artichoke reading the future
+    // from a pot of bubbling yellow/red/green/orange goo (pixel art, two animation frames).
     (() => {
       const P = { o: '#3a2f45', k: '#3a2f45', g: '#ffd166', p: '#a066e8', P: '#7440bd', t: '#e0b47c', T: '#b3844d',
-                  w: '#ffffff', r: '#f59fa8', b: '#b5ecff', B: '#62bde8', s: '#d0613f' };
+                  w: '#ffffff', r: '#f59fa8', y: '#ffd23f', R: '#ef4444', G: '#4cc35a', O: '#ff8c2a',
+                  s: '#d0613f', S: '#9c4128' };
       const body = [
         '......ogo......', '.....ogggo.....', '...oooogoooo...', '..oppppppppPo..', '.opppPppppPPPo.', '.oPPPPPPPPPPPo.',
         '.otttttttttTTo.', 'otttttttttttTTo', 'ottwkttttwktTTo', 'ottkkttttkktTTo', '.otttttttttTTo.', 'ortttoootttrTo.',
         'otttttttttttTTo', 'ottTtttttttTtTo', '.otttttttttTTo.', 'ottttTttttttTTo', 'otttttttttttTTo', '.otTtttttTttTo.',
         '..otttttttTTo..', '...ooooooooo...',
       ];
-      const ball = { 9: '..oooo..', 10: '.obbwbo.', 11: 'obbbbwbo', 12: 'obbbbbbo', 13: 'oBbbbbBo', 14: '.oBBBBo.',
-                     15: '..oooo..', 16: '.osssso.', 17: 'osssssso', 18: 'oooooooo' };
-      let r = '';
-      body.forEach((row, y) => [...(row.padEnd(15, '.') + (ball[y] || ''))].forEach((c, x) => {
-        if (P[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${P[c]}"/>`;
-      }));
-      document.getElementById('seer').innerHTML = `<svg viewBox="0 0 23 20" shape-rendering="crispEdges">${r}</svg>`;
+      const pot = ['ossssssso', 'osSsssSso', '.ossssSo.', '..ossSo..', '.ooooooo.'];
+      const gooA = ['....O....', '..R...y..', '..oyyGo..', '.oyRRGGo.', 'oGGyOOROo'];
+      const gooB = ['..y......', '......R..', '..oGGyo..', '.oORRyyo.', 'oyyGGORRo'];
+      const px = (rows, x0, y0) => rows.map((row, y) => [...row].map((c, x) =>
+        P[c] ? `<rect x="${x + x0}" y="${y + y0}" width="1" height="1" fill="${P[c]}"/>` : '').join('')).join('');
+      document.getElementById('seer').innerHTML =
+        `<svg viewBox="0 0 24 20" shape-rendering="crispEdges">${px(body, 0, 0)}${px(pot, 15, 13)}` +
+        `<g class="goo-a">${px(gooA, 15, 8)}</g><g class="goo-b">${px(gooB, 15, 8)}</g></svg>`;
     })();
   </script>
 </body>
