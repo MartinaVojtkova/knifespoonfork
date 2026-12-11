@@ -353,8 +353,9 @@ body.dragging-on { user-select: none; -webkit-user-select: none; cursor: grabbin
   border-bottom: 4px solid var(--ink);
   background: var(--pink);
 }
-.grid > .panel:nth-child(2) > h2 { background: var(--butter); }
-.grid > .panel:nth-child(3) > h2 { background: var(--blue); }
+.oracle-panel > h2 { background: var(--butter); }
+.position-panel > h2 { background: var(--mint); }
+.history-panel > h2 { background: var(--blue); }
 .drawer summary { background: var(--mint); margin-bottom: -14px; border-bottom: 0; }
 .drawer[open] summary { margin-bottom: 12px; border-bottom: 4px solid var(--ink); }
 .sub-panel h3 { color: var(--teal); }
