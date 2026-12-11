@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=202612111426">
+  <link rel="stylesheet" href="style.css?v=202612111428">
 </head>
 <body class="pixel">
   <main>
@@ -34,6 +34,10 @@
         </div>
         <div class="slots" id="slots"></div>
         <div class="counter" aria-hidden="true"></div>
+        <div class="plant pothos l" aria-hidden="true"></div>
+        <div class="plant pothos r" aria-hidden="true"></div>
+        <div class="plant monstera" aria-hidden="true"></div>
+        <div class="plant croton" aria-hidden="true"></div>
       </div>
 
       <div class="tray" id="tray"></div>
@@ -102,8 +106,42 @@
 
   <div id="tip" class="tip" role="tooltip" hidden></div>
 
-  <script src="config.js?v=202612111426"></script>
-  <script src="app.js?v=202612111426"></script>
+  <script src="config.js?v=202612111428"></script>
+  <script src="app.js?v=202612111428"></script>
+  <script>
+    // Canteen plants (pixel art): hanging pothos, monstera and croton.
+    (() => {
+      const draw = (rows, pal) => {
+        const W = Math.max(...rows.map(r => r.length));
+        let r = '';
+        rows.forEach((row, y) => [...row].forEach((c, x) => { if (pal[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[c]}"/>`; }));
+        return `<svg viewBox="0 0 ${W} ${rows.length}" shape-rendering="crispEdges">${r}</svg>`;
+      };
+      const pothos = draw([
+        '..cccccccc..', '..cCccccCc..', '...cccccc...', '.ggd.vv.dgg.', 'dgyg.v..gygd', '.dg..v...gd.',
+        '....v.....v.', '...dgg...v..', '..dgyg..ggd.', '...dg...gygd', '....v...dg..', '....v....v..',
+        '...v.....v..', '..ggd...dgg.', '.dgygd..gygd', '..dg.....gd.', '...v......v.', '...v.....v..',
+        '..dgg....v..', '.dgyg...ggd.', '..dg...dgyg.', '...v....dg..', '...v........', '..ggd.......',
+        '.dgygd......', '..dg........',
+      ], { c: '#f4f1ec', C: '#c9c3b8', v: '#3f7d3a', g: '#5cbf5a', y: '#d8e86a', d: '#24502a' });
+      const monstera = draw([
+        '......dddd..........', '.....dggggd...dddd..', '....dgglgg.d.dggggd.', '....dggggg.gddglgggd',
+        '...dglggggggdggg.ggd', '...dggg.gggd.dgg.ggd', '..dddgg.ggd..dgggggd', '.dggddggggd.dggg.gd.',
+        'dgglg.dgggd.dg.gggd.', 'dgggg.gdddd..dgggd..', 'dglgggg.d.d..ddd....', '.dggg.gd..d.d.......',
+        '..dgggd...dd........', '...ddd....d.........', '......ccccccccc.....', '......cCcccccCc.....',
+        '.......ccccccC......', '.......ccccccC......', '........cccCc.......',
+      ], { d: '#1f5a33', g: '#3f9d55', l: '#7fd17f', c: '#c8623c', C: '#9a4426' });
+      const croton = draw([
+        '...y......r...', '..yy.....rr...', '..yo....rrd...', '.dyo...ryd....', '.dyoG..ryd..y.',
+        '..doG.ror..yy.', '...dGyGo..yod.', '.r..dGGd.yod..', 'rr...dGdyod...', 'rro..dGGod....',
+        '.roGddGGd.....', '..dGGGGd......', '....dGd.......', '..ccccccccc...', '..cCcccccCc...',
+        '...cccccCc....', '...cccccCc....', '....cccCc.....',
+      ], { y: '#f2c14e', o: '#e8782a', r: '#d63b2f', G: '#2f7a3f', d: '#3a2f45', c: '#c8623c', C: '#9a4426' });
+      document.querySelectorAll('.pothos').forEach(el => { el.innerHTML = pothos; });
+      document.querySelector('.monstera').innerHTML = monstera;
+      document.querySelector('.croton').innerHTML = croton;
+    })();
+  </script>
   <script>
     // Evangeline, the Cutlery Fortune Teller: a Jerusalem artichoke reading the future
     // from a pot of bubbling yellow/red/green/orange goo (pixel art, two animation frames).
