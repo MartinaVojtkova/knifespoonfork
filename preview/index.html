@@ -10,14 +10,14 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="pixel">
   <main>
     <header class="title">
       <h1><span class="t1">KNIFE</span><span class="t2">SPOON</span><span class="t3">FORK</span></h1>
-      <p class="sub">The daily dirty cutlery log<span id="est"></span></p>
+      <p class="sub">The daily dirty cutlery log<span id="est">202 Canteen</span></p>
     </header>
 
     <div id="banner" class="banner" hidden></div>
@@ -63,10 +63,10 @@
       </section>
 
       <section class="panel oracle-panel">
-        <h2>Tomorrow's guess</h2>
-        <p class="note">The sponge predicts the next order from past days.</p>
+        <h2>Fortune teller</h2>
+        <p class="note">Madame Jordskok, Jerusalem artichoke and part-time psychic, reads the next order from past days.</p>
         <div class="oracle-wrap">
-          <div class="sponge" id="sponge" aria-hidden="true"></div>
+          <div class="seer" id="seer" aria-hidden="true"></div>
           <div class="bubble"><div id="oracle"></div></div>
         </div>
       </section>
@@ -77,16 +77,17 @@
         <div id="history" class="scroll-x"></div>
         <div id="legend" class="legend"></div>
       </section>
+
+      <section class="panel wide">
+        <h2>Weekday matrix</h2>
+        <p class="note">How often each order shows up on each weekday. Outlined = that weekday's favourite.</p>
+        <div id="weekday" class="scroll-x"></div>
+      </section>
     </div>
 
     <details class="panel drawer">
       <summary><h2>More stats</h2><span class="note">for the nerds</span></summary>
       <div class="grid inner">
-        <section class="sub-panel wide">
-          <h3>Weekday matrix</h3>
-          <p class="note">Days per weekday and order. Outlined = that weekday's favourite.</p>
-          <div id="weekday" class="scroll-x"></div>
-        </section>
         <section class="sub-panel">
           <h3>Position map</h3>
           <p class="note">Where each utensil tends to end up</p>
@@ -110,27 +111,23 @@
   <script src="../config.js"></script>
   <script src="../app.js"></script>
   <script>
-    // The Oracle: a wise old dish sponge (pixel art).
+    // Madame Jordskok: a Jerusalem artichoke fortune teller with turban and crystal ball (pixel art).
     (() => {
-      const P = { o: '#3a2f45', y: '#ffd166', Y: '#f4b740', g: '#3f9d5a', G: '#2f7a45', w: '#ffffff', k: '#3a2f45', p: '#f28c8c' };
-      const M = [
-        '.oooooooooooooo.',
-        'oGgGgGgGgGgGgGgo',
-        'ogGgGgGgGgGgGgGo',
-        'oooooooooooooooo',
-        'oyyyyyyyyyyyyyYo',
-        'oyywwkyyyywwkyYo',
-        'oyywkkyyyywkkyYo',
-        'oyyyyyyyyyyyyyYo',
-        'oypyyyokkoyyypYo',
-        'oyyyyyyooyyyyyYo',
-        'oyyYyyyyyyyYyyYo',
-        'oYYYYYYYYYYYYYYo',
-        '.oooooooooooooo.',
+      const P = { o: '#3a2f45', k: '#3a2f45', g: '#ffd166', p: '#a066e8', P: '#7440bd', t: '#e0b47c', T: '#b3844d',
+                  w: '#ffffff', r: '#f59fa8', b: '#b5ecff', B: '#62bde8', s: '#d0613f' };
+      const body = [
+        '......ogo......', '.....ogggo.....', '...oooogoooo...', '..oppppppppPo..', '.opppPppppPPPo.', '.oPPPPPPPPPPPo.',
+        '.otttttttttTTo.', 'otttttttttttTTo', 'ottwkttttwktTTo', 'ottkkttttkktTTo', '.otttttttttTTo.', 'ortttoootttrTo.',
+        'otttttttttttTTo', 'ottTtttttttTtTo', '.otttttttttTTo.', 'ottttTttttttTTo', 'otttttttttttTTo', '.otTtttttTttTo.',
+        '..otttttttTTo..', '...ooooooooo...',
       ];
+      const ball = { 9: '..oooo..', 10: '.obbwbo.', 11: 'obbbbwbo', 12: 'obbbbbbo', 13: 'oBbbbbBo', 14: '.oBBBBo.',
+                     15: '..oooo..', 16: '.osssso.', 17: 'osssssso', 18: 'oooooooo' };
       let r = '';
-      M.forEach((row, y) => [...row].forEach((c, x) => { if (P[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${P[c]}"/>`; }));
-      document.getElementById('sponge').innerHTML = `<svg viewBox="0 0 16 13" shape-rendering="crispEdges">${r}</svg>`;
+      body.forEach((row, y) => [...(row.padEnd(15, '.') + (ball[y] || ''))].forEach((c, x) => {
+        if (P[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${P[c]}"/>`;
+      }));
+      document.getElementById('seer').innerHTML = `<svg viewBox="0 0 23 20" shape-rendering="crispEdges">${r}</svg>`;
     })();
   </script>
 </body>

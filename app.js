@@ -58,18 +58,33 @@
   }
   const rep = (row, n) => Array(n).fill(row);
   const BIG = {
-    K: sprite(['....#....', '...##....', ...rep('...###...', 11), '..#####..', ...rep('...###...', 10), '....#....']),
+    K: sprite(['...#.....', '...##....', '...###...', '...####..', ...rep('...#####.', 11), '..######.', ...rep('...##....', 12)]),
     S: sprite(['...###...', '..#####..', ...rep('.#######.', 5), '..#####..', '...###...', ...rep('....#....', 7), ...rep('...###...', 10), '....#....']),
     F: sprite([...rep('.#.#.#.#.', 6), '.#######.', '.#######.', '..#####..', '...###...', ...rep('....#....', 6), ...rep('...###...', 10), '....#....']),
   };
-  // tiny one-colour versions for chips, stickers and charts
+  // small versions for chips, stickers and charts: 7 × 15, order-coloured, shaded right edge
   const MINI = {
-    K: ['...#.', '..##.', '..##.', '..##.', '..##.', '.###.', '..#..', '..#..', '..#..', '..#..'],
-    S: ['.###.', '#####', '#####', '.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
-    F: ['#.#.#', '#.#.#', '#####', '.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+    K: ['..#....', '..##...', '..###..', '..####.', '..####.', '..####.', '..####.', '..####.', '..####.', '..####.',
+        '.#####.', '..##...', '..##...', '..##...', '..##...'],
+    S: ['..###..', '.#####.', '.#####.', '.#####.', '..###..', '...#...', '...#...', '...#...', '...#...',
+        '..###..', '..###..', '..###..', '..###..', '..###..', '...#...'],
+    F: ['#.#.#.#', '#.#.#.#', '#.#.#.#', '#.#.#.#', '#######', '.#####.', '..###..', '...#...', '...#...', '...#...',
+        '..###..', '..###..', '..###..', '..###..', '...#...'],
   };
-  const miniSvg = u => `<svg class="mini" viewBox="0 0 5 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${
-    MINI[u].flatMap((row, y) => [...row].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
+  const miniCache = {};
+  function miniSvg(u) {
+    if (!miniCache[u]) {
+      let body = '', shade = '';
+      MINI[u].forEach((row, y) => [...row].forEach((c, x) => {
+        if (c !== '#') return;
+        body += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+        const edge = row[x + 1] !== '#' && row[x - 1] === '#';
+        if (edge) shade += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+      }));
+      miniCache[u] = `<svg class="mini" viewBox="0 0 7 15" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${body}<g fill="#000" fill-opacity=".28">${shade}</g></svg>`;
+    }
+    return miniCache[u];
+  }
   const uSvg = PIXEL ? (u => BIG[u]) : smoothSvg;
   const chipSvg = PIXEL ? miniSvg : smoothSvg;
   // steel container (front) and grey dish rack, as pixel-art backgrounds
@@ -469,7 +484,7 @@
           `${L}. Nothing new to see here.`,
           `Ah yes, ${L}. Again. Seen it ${times}.`,
           'The cutlery is in its comfort zone. Nothing to report.',
-          `${L}, as foretold. The Oracle is unimpressed.`,
+          `${L}, as foretold. Madame Jordskok saw this coming.`,
         ]), 'ok');
         if (calm) return;
         pick([() => tumbleweed(scene), () => zzz(scene), () => fx(scene, 'sigh', 1600)])();
@@ -690,9 +705,9 @@
       const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
       const when = dayDiff(todayKey(), target) === 0 ? 'today' : dayDiff(todayKey(), target) === 1 ? 'tomorrow' : FULL[wd];
       el.innerHTML = `
-        <div class="guess-line">My guess for <b>${when}</b>:</div>
-        <div class="oracle-best">${glyph(best)}<div><div class="big">${best === 'MIX' ? 'MIXED' : best}</div><div class="conf">${pct(p[best], 1)}% sure</div></div></div>
-        <div class="oracle-why">I look at what's most common, what usually follows ${last[1] === 'MIX' ? 'a mixed day' : last[1]}, and past ${FULL[wd]}s.</div>`;
+        <div class="guess-line">I sense that <b>${when}</b> will be…</div>
+        <div class="oracle-best">${glyph(best)}<div><div class="big">${best === 'MIX' ? 'MIXED' : best}</div><div class="conf">${pct(p[best], 1)}% sure, says the crystal ball</div></div></div>
+        <div class="oracle-why">The tubers whisper of the most common orders, what usually follows ${last[1] === 'MIX' ? 'a mixed day' : last[1]}, and past ${FULL[wd]}s.</div>`;
       return;
     }
     el.innerHTML = `
@@ -934,7 +949,6 @@
   function renderAll() {
     const st = stats();
     const first = st.rows[0];
-    $('est').textContent = first ? ` · EST. ${MON[dateOf(first[0]).getMonth()]} ${dateOf(first[0]).getFullYear()}` : '';
     renderEntry(); renderHud(st); renderFreq(st); renderOracle(st);
     renderWeekday(st); renderPosition(st); renderPattern(st); renderHistory();
   }
