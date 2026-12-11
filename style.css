@@ -1,23 +1,25 @@
 /* Knife · Spoon · Fork - "Kitchen Quest" pixel theme. Mobile first. */
 :root {
   color-scheme: light;
-  --page: #c9f2e6;
+  --page: #e3e0da;            /* light concrete */
   --paper: #fffaf3;
-  --pink: #ffb3c7;
-  --pink-lt: #ffe1ea;
-  --mint: #7fdcc4;
-  --mint-lt: #d4f5ec;
-  --blue: #8fd0f5;
-  --blue-lt: #dcf1fc;
-  --butter: #ffe08a;
-  --butter-lt: #fff3c9;
-  --cherry: #e8344e;
+  /* building 202: Biosphere sofas, oak slats, tall windows, concrete, DTU red */
+  --pink: #eeb6db;
+  --pink-lt: #fae5f2;
+  --mint: #e2b678;
+  --mint-lt: #f6e9d6;
+  --blue: #d2d0cb;
+  --blue-lt: #efeeea;
+  --butter: #bfe0ef;
+  --butter-lt: #e9f5fb;
+  --cherry: #990000;
+  --sofa: #9b2c86;
   --ink: #3a2f45;
   --text: #3a2f45;
   --text-2: #6b5d78;
   --text-3: #9a8ea6;
   --line: #e9c6d2;
-  --tomato: #e8344e;
+  --tomato: #990000;
   --teal: #2a9d8f;
   --mustard: #f4b740;
   --good: #3fa45b;
@@ -43,7 +45,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--page);
+  background: radial-gradient(#d2cec6 1px, transparent 1.6px) 0 0 / 7px 7px, var(--page);
   color: var(--text);
   font-family: var(--body);
   font-size: 23px;
@@ -76,9 +78,9 @@ main { max-width: 980px; margin: 0 auto; padding: 14px 12px 40px; }
   letter-spacing: 0;
 }
 #est { display: block; font-family: var(--ui); font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: #ffe1ea; }
-.t1 { color: var(--cherry); }
-.t2 { color: #2fb7d9; }
-.t3 { color: #ff7eb0; }
+.t1 { color: #c8102e; }
+.t2 { color: #d9a05b; }
+.t3 { color: #b0329a; }
 .t1::after, .t2::after { content: "·"; color: var(--text-3); text-shadow: none; margin: 0 -.15em; }
 .sub { display: inline-block; margin: 10px 0 14px; color: #fff; background: var(--cherry); border: 3px solid var(--ink); padding: 2px 12px; font-size: 21px; box-shadow: 3px 3px 0 var(--ink); }
 
@@ -96,13 +98,20 @@ main { max-width: 980px; margin: 0 auto; padding: 14px 12px 40px; }
   position: relative;
   border: 4px solid var(--ink);
   border-bottom: 0;
-  /* two-tone kitchen tiles with grout, drawn as a pixel tile */
+  /* canteen 202 wall: sand panels, concrete columns, tall windows */
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Crect width='32' height='32' fill='%23f2a7bb'/%3E%3Crect width='15' height='15' fill='%23fff5f8'/%3E%3Crect x='16' y='16' width='15' height='15' fill='%23fff5f8'/%3E%3Crect x='16' width='15' height='15' fill='%23ffcad8'/%3E%3Crect y='16' width='15' height='15' fill='%23ffcad8'/%3E%3Crect width='15' height='1' fill='%23fffaf0'/%3E%3Crect x='16' y='16' width='15' height='1' fill='%23fffaf0'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23dccbb0'/%3E%3Crect width='1' height='16' fill='%23e9dcc6'/%3E%3Crect x='8' width='1' height='16' fill='%23cbb796'/%3E%3Crect x='9' width='2' height='16' fill='%237b7a76'/%3E%3Crect x='9' y='5' width='1' height='1' fill='%23908f8a'/%3E%3Crect x='10' y='12' width='1' height='1' fill='%23696864'/%3E%3Crect x='11' width='4' height='16' fill='%23d4e8f2'/%3E%3Crect x='11' width='1' height='16' fill='%23f4fafd'/%3E%3Crect x='14' width='1' height='16' fill='%23b9d6e4'/%3E%3Crect x='15' width='1' height='16' fill='%235b5a57'/%3E%3C/svg%3E")
     0 0 / 48px 48px;
   image-rendering: pixelated;
-  padding: 12px 10px 0;
+  padding: 26px 10px 0;
   overflow: hidden;
+}
+.scene::before { /* ceiling with long LED panels */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16px; z-index: 0;
+  background:
+    linear-gradient(var(--ink), var(--ink)) bottom / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, #e6e8ea 0 10px, #ffffff 10px 40px, #e6e8ea 40px 48px) 0 5px / 100% 5px no-repeat,
+    #e6e8ea;
 }
 .datebar { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; position: relative; z-index: 3; }
 .nav {
@@ -133,10 +142,10 @@ main { max-width: 980px; margin: 0 auto; padding: 14px 12px 40px; }
 .slots.is-mixed { grid-template-columns: 1fr; }
 .counter {
   position: absolute; left: 0; right: 0; bottom: 0; height: 34px; z-index: 1;
+  /* oak slats, like the Biosphere balconies */
   background:
-    linear-gradient(#ffffff 0 3px, #c3cbd5 3px 6px, var(--ink) 6px 9px, transparent 9px),
-    radial-gradient(#5cc6aa 1px, transparent 1.5px) 0 0 / 9px 9px,
-    var(--mint);
+    linear-gradient(#f3d3a4 0 3px, #c48c4d 3px 6px, var(--ink) 6px 9px, transparent 9px),
+    repeating-linear-gradient(90deg, #dca86a 0 6px, #c18a4c 6px 8px);
   border-top: 4px solid var(--ink);
 }
 .bin {
@@ -223,10 +232,11 @@ main { max-width: 980px; margin: 0 auto; padding: 14px 12px 40px; }
 /* ---------- tray (inventory) ---------- */
 .tray {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-  background: var(--cherry);
+  /* magenta Biosphere sofa */
+  background: linear-gradient(#b23d9c 0 10px, var(--sofa) 10px);
   border: 4px solid var(--ink);
   border-top: 0;
-  box-shadow: inset 0 0 0 3px #ff8a9c;
+  box-shadow: inset 0 0 0 3px #c968b6, inset 0 -6px 0 #7a1f69;
   padding: 10px;
 }
 .utensil {
