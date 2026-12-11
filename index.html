@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Knife Spoon Fork</title>
+  <meta name="description" content="The daily dirty cutlery container log. Science, probably.">
+  <meta name="theme-color" content="#120e24">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+
+  <main>
+    <header class="title">
+      <h1>
+        <span class="t1">KNIFE</span><span class="dot">·</span><span class="t2">SPOON</span><span class="dot">·</span><span class="t3">FORK</span>
+      </h1>
+      <p class="sub">THE DAILY DIRTY CUTLERY LOG<span id="est"></span></p>
+      <button id="mute" class="btn tiny ghost" type="button" aria-pressed="false">♪ SOUND ON</button>
+    </header>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <!-- ENTRY -->
+    <section class="panel entry" id="entry">
+      <h2>▶ LOG THE DROP</h2>
+      <div class="datebar">
+        <button id="prev" class="btn small" type="button" aria-label="Previous day">◀</button>
+        <div class="date">
+          <div id="dateLabel" class="date-main"></div>
+          <div id="dateSub" class="date-sub"></div>
+        </div>
+        <button id="next" class="btn small" type="button" aria-label="Next day">▶</button>
+      </div>
+
+      <p class="hint" id="hint">Drag each utensil into its container, <b>LEFT → RIGHT</b> as you see them. Tapping works too<span class="keys">, or press <kbd>F</kbd> <kbd>K</kbd> <kbd>S</kbd></span>.</p>
+
+      <div class="slots" id="slots"></div>
+      <div class="tray" id="tray"></div>
+
+      <div class="actions">
+        <button id="del" class="btn ghost danger" type="button" hidden>DELETE</button>
+        <button id="reset" class="btn ghost" type="button">RESET</button>
+        <button id="fix" class="btn ghost" type="button" hidden>CORRECT A MISTAKE</button>
+        <button id="save" class="btn primary" type="button" disabled>SAVE</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <div id="pop" class="pop" aria-hidden="true"></div>
+    </section>
+
+    <!-- HUD -->
+    <section class="hud" id="hud" aria-label="Summary"></section>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>▶ HIGH SCORES</h2>
+        <p class="note">How often each order has appeared</p>
+        <div id="freq"></div>
+      </section>
+
+      <section class="panel">
+        <h2>▶ THE ORACLE</h2>
+        <p class="note">Predictions from past data</p>
+        <div id="oracle"></div>
+      </section>
+
+      <section class="panel wide">
+        <h2>▶ WEEKDAY MATRIX</h2>
+        <p class="note">Days logged per weekday and order. Outlined cell = that weekday's favourite.</p>
+        <div id="weekday" class="scroll-x"></div>
+      </section>
+
+      <section class="panel">
+        <h2>▶ POSITION MAP</h2>
+        <p class="note">Where each utensil tends to end up</p>
+        <div id="position"></div>
+      </section>
+
+      <section class="panel">
+        <h2>▶ PATTERN DETECTOR</h2>
+        <p class="note">χ² tests. Is the cutlery trying to tell us something?</p>
+        <div id="pattern"></div>
+      </section>
+
+      <section class="panel wide">
+        <h2>▶ HISTORY</h2>
+        <p class="note">Most recent on the right. Tap a day to edit it.</p>
+        <div id="history" class="scroll-x"></div>
+        <div id="legend" class="legend"></div>
+      </section>
+    </div>
+
+    <details class="panel importer" id="importer">
+      <summary><h2>▶ IMPORT OLD ENTRIES</h2></summary>
+      <p class="note">
+        Paste one day per line, or load a CSV file. Dates like <code>2025-03-14</code>, <code>14/03/2025</code> or <code>14.03.25</code>.
+        Orders like <code>fork knife spoon</code>, <code>F-K-S</code>, <code>FKS</code> (Danish <code>gaffel/kniv/ske</code> works too).
+        Days that already exist get overwritten.
+      </p>
+      <textarea id="importText" rows="8" spellcheck="false" placeholder="2025-03-14, fork-knife-spoon&#10;17/03/2025;KSF&#10;18.03.25 spoon fork knife"></textarea>
+      <div class="actions">
+        <label class="btn ghost file">LOAD FILE<input id="importFile" type="file" accept=".csv,.txt,.tsv,text/plain,text/csv"></label>
+        <button id="importParse" class="btn ghost" type="button">PREVIEW</button>
+        <button id="importGo" class="btn primary" type="button" disabled>IMPORT</button>
+      </div>
+      <div id="importPreview" class="import-preview"></div>
+    </details>
+
+    <footer>
+      <p>LEFT → RIGHT · ONE ENTRY PER DAY · NO PATTERNS GUARANTEED</p>
+      <p class="dim">INSERT COIN TO CONTINUE</p>
+    </footer>
+  </main>
+
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
