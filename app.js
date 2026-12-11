@@ -85,6 +85,18 @@
     }
     return miniCache[u];
   }
+  // MIXED in charts: a little dish rack with utensils sticking out every which way
+  const RACK_MINI = (() => {
+    const rows = [
+      '#.#.#.......#....###.', '.#.#.#......##..#####', '..###.......###..###.', '...#........###..#...',
+      '....#.......##..#....', '.....#......#..#.....', '#####################', '#...#...#...#...#...#',
+      '#...#...#...#...#...#', '#####################', '#...#...#...#...#...#', '#...#...#...#...#...#',
+      '#####################', '.###################.',
+    ];
+    let r = '';
+    rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }));
+    return `<svg class="mini rack-mini" viewBox="0 0 21 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  })();
   const uSvg = PIXEL ? (u => BIG[u]) : smoothSvg;
   const chipSvg = PIXEL ? miniSvg : smoothSvg;
   // steel container (front) and grey dish rack, as pixel-art backgrounds
@@ -126,7 +138,7 @@
   }
   const label = o => o === 'MIX' ? 'MIXED / NO ORDER' : [...o].map(u => NAME[u]).join(' · ');
   function glyph(o) {
-    if (o === 'MIX' && PIXEL) return `<span class="og mix" style="color:${COLOR.MIX}" role="img" aria-label="mixed">${['F', 'K', 'S'].map(chipSvg).join('')}</span>`;
+    if (o === 'MIX' && PIXEL) return `<span class="og mix" style="color:${COLOR.MIX}" role="img" aria-label="mixed">${RACK_MINI}</span>`;
     if (o === 'MIX') return `<span class="og mix" style="color:${COLOR.MIX}" role="img" aria-label="mixed">???</span>`;
     return `<span class="og" style="color:${COLOR[o]}" role="img" aria-label="${label(o).toLowerCase()}">${[...o].map(chipSvg).join('')}</span>`;
   }

@@ -545,3 +545,6 @@ footer { text-align: center; color: var(--text-3); margin-top: 22px; font-size: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }
 }
+
+/* MIXED chart icon: the little dish rack, a shade darker so it reads */
+.og.mix { color: #6f6882 !important; }
