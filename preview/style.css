@@ -438,16 +438,31 @@ body.dragging-on { user-select: none; -webkit-user-select: none; cursor: grabbin
 .verdict.na { color: var(--text-3); border-style: dashed; border-color: var(--text-3); }
 
 /* history calendar */
-.cal { display: grid; gap: 3px; width: max-content; padding: 2px; position: relative; }
-.cal .mlabel { font-family: var(--ui); font-size: 12px; color: var(--text-3); white-space: nowrap; height: 12px; overflow: visible; }
-.cal .dlabel { font-family: var(--ui); font-size: 12px; color: var(--text-3); display: flex; align-items: center; padding-right: 4px; position: sticky; left: 0; z-index: 1; background: var(--paper); }
-.cell { width: 22px; height: 22px; background: var(--pink-lt); border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.history-panel { --cell-w: 40px; }
+.cal { display: grid; gap: 4px; width: max-content; padding: 2px 2px 4px; position: relative; }
+.cal .mlabel { font-family: var(--ui); font-size: 13px; color: var(--ink); white-space: nowrap; height: 16px; overflow: visible; }
+.cal .wlabel { font-family: var(--label); font-size: 17px; color: var(--text-3); text-align: center; line-height: 1; }
+.cal .dlabel {
+  font-family: var(--ui); font-size: 12px; color: var(--text-2);
+  display: flex; align-items: center; padding-right: 6px;
+  position: sticky; left: 0; z-index: 1; background: var(--paper);
+}
+.cell {
+  width: var(--cell-w); height: 32px;
+  background: var(--pink-lt); border: 2px solid var(--line);
+  cursor: pointer; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+  color: var(--ink);
+}
+.cell svg { height: 15px; width: auto; display: block; }
+.cell .q { font-family: var(--ui); font-size: 16px; color: var(--ink); }
 .cell.has { border-color: var(--ink); }
 .cell.future { border-style: dashed; opacity: .4; cursor: default; }
 .cell.today { outline: 2px solid var(--text-2); outline-offset: 1px; }
-.cell.sel { outline: 3px solid var(--tomato); outline-offset: 1px; }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; }
-.legend .li { display: flex; align-items: center; gap: 6px; font-size: 18px; color: var(--text-2); }
+.cell.sel { outline: 3px solid var(--cherry); outline-offset: 1px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; }
+.legend .li { display: flex; align-items: center; gap: 6px; font-family: var(--ui); font-size: 13px; color: var(--text-2); }
+.legend .sw-cell { width: 34px; height: 26px; cursor: default; }
 
 /* importer */
 .drawer textarea {

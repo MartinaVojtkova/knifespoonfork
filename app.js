@@ -726,6 +726,7 @@
   // ------------------------------------------------------------- weekday matrix
   function renderWeekday(st) {
     const el = $('weekday');
+    if (!el) return;
     if (!st.n) { el.innerHTML = '<p class="dim">No data yet.</p>'; return; }
     const days = [0, 1, 2, 3, 4];
     if (st.rows.some(([d]) => wdOf(d) === 5)) days.push(5);
@@ -878,8 +879,8 @@
     const t = todayKey();
     const st = sorted();
     const first = st.length ? st[0][0] : t;
-    // start on the Monday of the earliest week (at least 12 weeks back)
-    let start = addDays(t, -7 * 11);
+    // start on the Monday of the earliest week (classic: at least 12 weeks back)
+    let start = PIXEL ? first : addDays(t, -7 * 11);
     if (first < start) start = first;
     start = addDays(start, -wdOf(start));
     const end = addDays(t, 6 - wdOf(t));
@@ -888,7 +889,7 @@
     if (st.some(([d]) => wdOf(d) === 5) || wdOf(t) === 5) rows.push(5);
     if (st.some(([d]) => wdOf(d) === 6) || wdOf(t) === 6) rows.push(6);
 
-    let h = `<div class="cal" style="grid-template-columns: auto repeat(${weeks}, 22px)"><div></div>`;
+    let h = `<div class="cal" style="grid-template-columns: auto repeat(${weeks}, ${PIXEL ? 'var(--cell-w)' : '22px'})"><div></div>`;
     let lastM = -1;
     for (let w = 0; w < weeks; w++) {
       const d = dateOf(addDays(start, w * 7));
@@ -896,8 +897,12 @@
       h += `<div class="mlabel">${m !== lastM ? MON[m] : ''}</div>`;
       lastM = m;
     }
+    if (PIXEL) { // "week of" day numbers under the months
+      h += '<div class="dlabel"></div>';
+      for (let w = 0; w < weeks; w++) h += `<div class="wlabel">${dateOf(addDays(start, w * 7)).getDate()}</div>`;
+    }
     for (const r of rows) {
-      h += `<div class="dlabel">${WD[r].slice(0, 2)}</div>`;
+      h += `<div class="dlabel">${PIXEL ? WD[r] : WD[r].slice(0, 2)}</div>`;
       for (let w = 0; w < weeks; w++) {
         const k = addDays(start, w * 7 + r);
         const o = entries.get(k);
@@ -905,7 +910,8 @@
         const cls = ['cell', o ? 'has ' + o : '', fut ? 'future' : '', k === t ? 'today' : '', k === sel ? 'sel' : ''].join(' ');
         const tip = `${esc(pretty(k))}<br>${o ? `<span class='code'>${o}</span> ${esc(label(o))}` : fut ? 'the future' : 'not logged'}`;
         h += `<button type="button" class="${cls}" ${fut ? 'disabled' : `data-day="${k}"`} style="${o ? 'background-color:' + COLOR[o] : ''}"
-          data-tip="${tip}" aria-label="${esc(pretty(k))}: ${o ? esc(label(o)) : 'not logged'}"></button>`;
+          data-tip="${tip}" aria-label="${esc(pretty(k))}: ${o ? esc(label(o)) : 'not logged'}">${
+          PIXEL && o ? (o === 'MIX' ? '<span class="q">?</span>' : [...o].map(miniSvg).join('')) : ''}</button>`;
       }
     }
     el.innerHTML = h + '</div>';
@@ -914,6 +920,11 @@
     if (c) el.scrollLeft = Math.max(0, c.offsetLeft - el.clientWidth + 90);
   }
   function renderLegend() {
+    if (PIXEL) {
+      $('legend').innerHTML = ALL.map(o => `<span class="li"><span class="sw-cell cell has ${o}" style="background-color:${COLOR[o]}">${
+        o === 'MIX' ? '<span class="q">?</span>' : [...o].map(miniSvg).join('')}</span>${o === 'MIX' ? 'MIXED' : o}</span>`).join('');
+      return;
+    }
     $('legend').innerHTML = ALL.map(o =>
       `<span class="li"><span class="sw ${o}" style="background-color:${COLOR[o]}"></span>${o === 'MIX' ? 'MIXED' : o}</span>`).join('');
   }
