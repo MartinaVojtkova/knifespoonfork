@@ -25,11 +25,11 @@
 
   /* order colours: fixed per order, never by rank */
   --o-FKS: #e04f7e;
-  --o-FSK: #e0a100;
+  --o-FSK: #ee7a2f;
   --o-KFS: #3a86d4;
-  --o-KSF: #3fa45b;
-  --o-SFK: #9363d8;
-  --o-SKF: #ee7a2f;
+  --o-KSF: #9363d8;
+  --o-SFK: #3fa45b;
+  --o-SKF: #e0a100;
   --o-MIX: #9a93a6;
 
   --pixel: "Press Start 2P", ui-monospace, monospace;
