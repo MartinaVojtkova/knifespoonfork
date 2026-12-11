@@ -705,7 +705,13 @@
       const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
       const when = dayDiff(todayKey(), target) === 0 ? 'today' : dayDiff(todayKey(), target) === 1 ? 'tomorrow' : FULL[wd];
       el.innerHTML = `
-        <div class="guess-line">I sense that <b>${when}</b> will be…</div>
+        <div class="guess-line">${[
+          `The goo today tells me that <b>${when}</b> will be…`,
+          `I stir the goo… it bubbles, and whispers that <b>${when}</b> brings…`,
+          `Hmm. The goo turned a little orange. <b>${when}</b> will surely be…`,
+          `The goo is thick with omens. For <b>${when}</b> I see…`,
+          `*sniffs the goo* Ah yes. <b>${when}</b> smells like…`,
+        ][(st.n + wd) % 5]}</div>
         <div class="oracle-best">${glyph(best)}<div><div class="big">${best === 'MIX' ? 'MIXED' : best}</div><div class="conf">${pct(p[best], 1)}% sure, says the goo</div></div></div>
         <div class="oracle-why">The goo reveals the most common orders, what usually follows ${last[1] === 'MIX' ? 'a mixed day' : last[1]}, and past ${FULL[wd]}s.</div>`;
       return;
@@ -910,8 +916,7 @@
         const cls = ['cell', o ? 'has ' + o : '', fut ? 'future' : '', k === t ? 'today' : '', k === sel ? 'sel' : ''].join(' ');
         const tip = `${esc(pretty(k))}<br>${o ? `<span class='code'>${o}</span> ${esc(label(o))}` : fut ? 'the future' : 'not logged'}`;
         h += `<button type="button" class="${cls}" ${fut ? 'disabled' : `data-day="${k}"`} style="${o ? 'background-color:' + COLOR[o] : ''}"
-          data-tip="${tip}" aria-label="${esc(pretty(k))}: ${o ? esc(label(o)) : 'not logged'}">${
-          PIXEL && o ? (o === 'MIX' ? '<span class="q">?</span>' : [...o].map(miniSvg).join('')) : ''}</button>`;
+          data-tip="${tip}" aria-label="${esc(pretty(k))}: ${o ? esc(label(o)) : 'not logged'}"></button>`;
       }
     }
     el.innerHTML = h + '</div>';

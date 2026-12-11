@@ -441,7 +441,7 @@ body.dragging-on { user-select: none; -webkit-user-select: none; cursor: grabbin
 .verdict.na { color: var(--text-3); border-style: dashed; border-color: var(--text-3); }
 
 /* history calendar */
-.history-panel { --cell-w: 40px; }
+.history-panel { --cell-w: 30px; }
 .cal { display: grid; gap: 4px; width: max-content; padding: 2px 2px 4px; position: relative; }
 .cal .mlabel { font-family: var(--ui); font-size: 13px; color: var(--ink); white-space: nowrap; height: 16px; overflow: visible; }
 .cal .wlabel { font-family: var(--label); font-size: 17px; color: var(--text-3); text-align: center; line-height: 1; }
@@ -451,7 +451,7 @@ body.dragging-on { user-select: none; -webkit-user-select: none; cursor: grabbin
   position: sticky; left: 0; z-index: 1; background: var(--paper);
 }
 .cell {
-  width: var(--cell-w); height: 32px;
+  width: var(--cell-w); height: 30px;
   background: var(--pink-lt); border: 2px solid var(--line);
   cursor: pointer; padding: 0;
   display: inline-flex; align-items: center; justify-content: center; gap: 1px;
