@@ -15,8 +15,7 @@
   const css = getComputedStyle(document.documentElement);
   const COLOR = Object.fromEntries(ALL.map(o => [o, css.getPropertyValue('--o-' + o).trim()]));
   const LS_DATA = 'ksf.entries.v1';
-  const LS_MUTE = 'ksf.muted';
-
+  
   // Utensil icons (smooth vector), viewBox 20 × 60, head at the top.
   const HANDLE = 'M8.7 21 C9 27 8.6 33 8 39 C7.3 46 7 52 7.4 56 C7.8 59.2 12.2 59.2 12.6 56 C13 52 12.7 46 12 39 C11.4 33 11 27 11.3 21 Z';
   const ICON = {
@@ -27,11 +26,94 @@
     F: [3.1, 7.1, 11.1, 15.1].map(x => `<rect x="${x}" y="1.5" width="1.9" height="13" rx=".95"/>`).join('') +
        '<path d="M3.1 12 H16.9 V14.5 C16.9 19.5 14.2 22 11.4 23 H8.6 C5.8 22 3.1 19.5 3.1 14.5 Z"/>' + `<path d="${HANDLE}"/>`,
   };
-  const uSvg = u => `<svg viewBox="0 0 20 60" fill="currentColor" aria-hidden="true">${ICON[u]}</svg>`;
+  const smoothSvg = u => `<svg viewBox="0 0 20 60" fill="currentColor" aria-hidden="true">${ICON[u]}</svg>`;
+
+  // ---- Pixel-art mode (<body class="pixel">): shaded sprites + pixel props.
+  const PIXEL = document.body.classList.contains('pixel');
+  const INK = '#3a2f45';
+  const STEEL = { hi: '#ffffff', lt: '#e6ebf0', md: '#c4ccd6', dk: '#8b96a4' };
+  const rects = cells => cells.map(([x, y, w, c]) => `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${c}"/>`).join('');
+  // mask: '#' = solid. Adds a 1px ink outline and shades each row left→right (highlight → shadow).
+  function sprite(mask) {
+    const H = mask.length, W = mask[0].length, cells = [];
+    const on = (x, y) => y >= 0 && y < H && x >= 0 && x < W && mask[y][x] === '#';
+    for (let y = -1; y <= H; y++) {
+      let run = null;
+      const flush = () => { if (run) { cells.push(run); run = null; } };
+      for (let x = -1; x <= W; x++) {
+        let c = null;
+        if (on(x, y)) {
+          let l = x, r = x;
+          while (on(l - 1, y)) l--;
+          while (on(r + 1, y)) r++;
+          const t = r === l ? 0.5 : (x - l) / (r - l);
+          c = r - l < 2 ? (t < 0.5 ? STEEL.lt : STEEL.md) : t < 0.2 ? STEEL.hi : t < 0.75 ? STEEL.md : STEEL.dk;
+        } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) c = INK;
+        if (run && run[3] === c && run[0] + run[2] === x + 1) run[2]++;
+        else { flush(); if (c) run = [x + 1, y + 1, 1, c]; }
+      }
+      flush();
+    }
+    return `<svg viewBox="0 0 ${W + 2} ${H + 2}" shape-rendering="crispEdges" aria-hidden="true">${rects(cells)}</svg>`;
+  }
+  const rep = (row, n) => Array(n).fill(row);
+  const BIG = {
+    K: sprite(['....#....', '...##....', ...rep('...###...', 11), '..#####..', ...rep('...###...', 10), '....#....']),
+    S: sprite(['...###...', '..#####..', ...rep('.#######.', 5), '..#####..', '...###...', ...rep('....#....', 7), ...rep('...###...', 10), '....#....']),
+    F: sprite([...rep('.#.#.#.#.', 6), '.#######.', '.#######.', '..#####..', '...###...', ...rep('....#....', 6), ...rep('...###...', 10), '....#....']),
+  };
+  // tiny one-colour versions for chips, stickers and charts
+  const MINI = {
+    K: ['...#.', '..##.', '..##.', '..##.', '..##.', '.###.', '..#..', '..#..', '..#..', '..#..'],
+    S: ['.###.', '#####', '#####', '.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+    F: ['#.#.#', '#.#.#', '#####', '.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  };
+  const miniSvg = u => `<svg class="mini" viewBox="0 0 5 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${
+    MINI[u].flatMap((row, y) => [...row].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
+  const uSvg = PIXEL ? (u => BIG[u]) : smoothSvg;
+  const chipSvg = PIXEL ? miniSvg : smoothSvg;
+  // steel container (front) and grey dish rack, as pixel-art backgrounds
+  function propSvg(W, H, colorAt) {
+    const cells = [];
+    for (let y = 0; y < H; y++) {
+      let run = null;
+      for (let x = 0; x < W; x++) {
+        const c = colorAt(x, y);
+        if (run && run[3] === c) run[2]++;
+        else { if (run && run[3]) cells.push(run); run = [x, y, 1, c]; }
+      }
+      if (run && run[3]) cells.push(run);
+    }
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${rects(cells)}</svg>`)}")`;
+  }
+  if (PIXEL) {
+    const root = document.documentElement.style;
+    root.setProperty('--can', propSvg(32, 34, (x, y) => {
+      if (y <= 3) { // rim
+        if (y === 0 || y === 3 || x === 0 || x === 31) return INK;
+        return y === 1 ? STEEL.hi : STEEL.md;
+      }
+      const inset = 1 + Math.floor((y - 4) / 11), l = inset, r = 31 - inset;
+      if (x < l || x > r) return null;
+      if (x === l || x === r || y === 33) return INK;
+      const t = (x - l) / (r - l);
+      if (y === 4) return STEEL.dk;
+      return t < 0.12 ? STEEL.dk : t < 0.26 ? STEEL.hi : t < 0.4 ? STEEL.lt : t < 0.72 ? STEEL.md : t < 0.84 ? STEEL.lt : STEEL.dk;
+    }));
+    root.setProperty('--rack', propSvg(66, 30, (x, y) => {
+      if (x === 0 || x === 65 || y === 0 || y === 29) return INK;
+      if (y <= 2) return y === 1 ? '#d5d9de' : '#a4aab2';
+      if (y === 3) return INK;
+      const hole = (x - 3) % 6 < 4 && x > 2 && x < 63 && (y - 5) % 5 < 3 && y > 4 && y < 27;
+      if (hole) return (y - 5) % 5 === 0 ? '#22262e' : '#3b414c';
+      return x < 3 || (x - 3) % 6 === 4 ? '#b3b9c1' : '#9299a3';
+    }));
+  }
   const label = o => o === 'MIX' ? 'MIXED / NO ORDER' : [...o].map(u => NAME[u]).join(' · ');
   function glyph(o) {
+    if (o === 'MIX' && PIXEL) return `<span class="og mix" style="color:${COLOR.MIX}" role="img" aria-label="mixed">${['F', 'K', 'S'].map(chipSvg).join('')}</span>`;
     if (o === 'MIX') return `<span class="og mix" style="color:${COLOR.MIX}" role="img" aria-label="mixed">???</span>`;
-    return `<span class="og" style="color:${COLOR[o]}" role="img" aria-label="${label(o).toLowerCase()}">${[...o].map(uSvg).join('')}</span>`;
+    return `<span class="og" style="color:${COLOR[o]}" role="img" aria-label="${label(o).toLowerCase()}">${[...o].map(chipSvg).join('')}</span>`;
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = id => document.getElementById(id);
@@ -123,37 +205,6 @@
     },
   };
 
-  // ---------------------------------------------------------------------- sound
-  let muted = localStorage.getItem(LS_MUTE) === '1';
-  let actx = null;
-  function beep(notes) {
-    if (muted) return;
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      let t = actx.currentTime;
-      for (const [f, dur] of notes) {
-        const o = actx.createOscillator(), g = actx.createGain();
-        o.type = 'square'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.06, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o.connect(g).connect(actx.destination);
-        o.start(t); o.stop(t + dur);
-        t += dur * 0.9;
-      }
-    } catch (_) { /* no audio, no problem */ }
-  }
-  const SFX = {
-    pick: i => beep([[440 + i * 110, 0.07]]),
-    undo: () => beep([[220, 0.06]]),
-    save: () => beep([[523, 0.08], [659, 0.08], [784, 0.08], [1047, 0.16]]),
-    del: () => beep([[300, 0.1], [200, 0.16]]),
-    err: () => beep([[120, 0.25]]),
-  };
-  function renderMute() {
-    $('mute').textContent = muted ? '♪ SOUND OFF' : '♪ SOUND ON';
-    $('mute').setAttribute('aria-pressed', String(muted));
-  }
-
   // ---------------------------------------------------------------------- state
   let entries = new Map();      // day -> ord
   let sel = todayKey();         // selected day
@@ -195,7 +246,7 @@
       const u = draft[i];
       const peek = u ? [u, u, u] : [];
       const body = u
-        ? `<div class="label${fresh === i ? ' fresh' : ''}">${uSvg(u)}<span>${NAME[u]}</span></div>`
+        ? `<div class="label${fresh === i ? ' fresh' : ''}">${chipSvg(u)}<span>${NAME[u]}</span></div>`
         : `<div class="empty">DROP<br>HERE</div>`;
       return `<div class="bin${u ? ' filled' : ''}" data-i="${i}" ${locked ? 'role="img"' : 'role="button" tabindex="0"'}
         aria-label="${p} container: ${u ? NAME[u].toLowerCase() + (locked ? '' : '. Press to empty it') : 'empty'}">
@@ -235,7 +286,7 @@
       <div class="peek">${JUMBLE.map(([u, x, r, y]) =>
         `<span class="pk" style="left:${x}%;bottom:${-46 + y}px;transform:rotate(${r}deg)">${uSvg(u)}</span>`).join('')}</div>
       <div class="rim"></div>
-      <div class="body"><div class="label${fresh === 0 ? ' fresh' : ''}"><span class="jumble">${uSvg('F')}${uSvg('K')}${uSvg('S')}</span><span>MIXED</span></div></div>
+      <div class="body"><div class="label${fresh === 0 ? ' fresh' : ''}"><span class="jumble">${chipSvg('F')}${chipSvg('K')}${chipSvg('S')}</span><span>MIXED</span></div></div>
     </div>`;
   }
 
@@ -248,7 +299,6 @@
     if (from >= 0) draft[from] = draft[i];
     draft[i] = u;
     fresh = i;
-    SFX.pick(i);
     setStatus('');
     renderEntry();
   }
@@ -256,8 +306,7 @@
     if (busy || isLocked()) return;
     if (u === 'MIX') {
       mixed = !mixed; draft = [null, null, null];
-      fresh = mixed ? 0 : -1;
-      SFX.pick(3); setStatus(''); renderEntry();
+      fresh = mixed ? 0 : -1; setStatus(''); renderEntry();
       return;
     }
     if (mixed) { mixed = false; draft = [null, null, null]; }
@@ -270,7 +319,6 @@
     if (mixed) { mixed = false; draft = [null, null, null]; }
     else if (!draft[i]) return;
     else draft[i] = null;
-    SFX.undo();
     renderEntry();
   }
 
@@ -333,34 +381,193 @@
     renderEntry();
     renderHistory();
   }
+  let typing = 0;
   function setStatus(msg, cls) {
     const s = $('status');
-    s.textContent = msg;
     s.className = 'status' + (cls ? ' ' + cls : '');
+    clearInterval(typing);
+    s.setAttribute('aria-label', msg);
+    if (!PIXEL || !msg || matchMedia('(prefers-reduced-motion: reduce)').matches) { s.textContent = msg; return; }
+    let i = 0; // RPG-style typewriter
+    s.textContent = '';
+    typing = setInterval(() => { s.textContent = msg.slice(0, ++i); if (i >= msg.length) clearInterval(typing); }, 22);
   }
-  function pop(text) {
+  function pop(text, kind) {
     const p = $('pop');
     p.textContent = text;
+    p.className = 'pop' + (kind ? ' ' + kind : '');
     p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+  }
+
+  // ------------------------------------------------------------ save reactions
+  // How the kitchen reacts depends on how rare the order is. Several variants each.
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  function react(code, day, before) {
+    const scene = document.querySelector('.scene');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const n = before.n - (before.rows.some(([d]) => d === day) ? 1 : 0);
+    const seen = before.count[code] || 0;
+    const share = n ? seen / n : 0;
+    const prev = before.rows.filter(([d]) => d < day);
+    let run = 1;
+    for (let i = prev.length - 1; i >= 0 && prev[i][1] === code; i--) run++;
+    const top = ALL.filter(o => o !== 'MIX').sort((a, b) => before.count[b] - before.count[a])[0];
+    const L = label(code), times = `${seen} time${seen === 1 ? '' : 's'}`;
+    let tier;
+    if (n < 3) tier = 'normal';
+    else if (code === 'MIX') tier = 'chaos';
+    else if (seen === 0) tier = 'legendary';
+    else if (run >= 3) tier = 'combo';
+    else if (share < 0.12) tier = 'rare';
+    else if (code === top && share >= 0.3) tier = 'common';
+    else tier = 'normal';
+
+    const T = {
+      legendary: () => {
+        pop('NEW ORDER!', 'big');
+        setStatus(pick([
+          `NEW ORDER DISCOVERED! Nobody has ever logged ${L} before. Frame this day.`,
+          `A wild new order appears: ${L}! First sighting in recorded history.`,
+          `Historic! ${L} has never happened before. Alert the office.`,
+        ]), 'ok');
+        if (calm) return;
+        fx(scene, 'flash', 700); confetti(scene, 46, true); hop();
+        setTimeout(() => confetti(scene, 30, true), 500);
+      },
+      rare: () => {
+        pop(pick(['RARE!', 'WOW!', 'NO WAY!']), 'big');
+        setStatus(pick([
+          `A rare one! ${L} has only shown up ${times} before.`,
+          `Ooh, ${L}. That's only been seen ${times}. Lucky day.`,
+          `Rare sighting: ${L}. The cutlery is feeling adventurous.`,
+        ]), 'ok');
+        if (calm) return;
+        pick([() => confetti(scene, 36, false), () => firework(scene), () => { hop(); confetti(scene, 18, false); }])();
+      },
+      chaos: () => {
+        pop(pick(['CHAOS!', 'ANARCHY!', 'OH NO']), 'chaos');
+        setStatus(pick([
+          'CHAOS! The cutlery has given up on society.',
+          'Total anarchy in the dish rack. Somebody just threw it all in.',
+          'No order today. The forks are living among the spoons now.',
+          'Mixed again. Respect the mess.',
+        ]), 'ok');
+        if (!calm) fx(scene, 'shake', 600);
+      },
+      combo: () => {
+        pop(`×${run} COMBO!`, 'big');
+        setStatus(pick([
+          `${L} for ${run} days running. A dynasty is forming.`,
+          `${run} in a row! ${L} is on a streak.`,
+          `${L} again. That's ${run} days straight. Are you guys okay?`,
+        ]), 'ok');
+        if (!calm) hop();
+      },
+      common: () => {
+        pop(pick(['meh.', '...', 'yawn']), 'meh');
+        setStatus(pick([
+          `${L}. Nothing new to see here.`,
+          `Ah yes, ${L}. Again. Seen it ${times}.`,
+          'The cutlery is in its comfort zone. Nothing to report.',
+          `${L}, as foretold. The Oracle is unimpressed.`,
+        ]), 'ok');
+        if (calm) return;
+        pick([() => tumbleweed(scene), () => zzz(scene), () => fx(scene, 'sigh', 1600)])();
+      },
+      normal: () => {
+        pop('+1 DAY!');
+        setStatus(`Logged ${short(day)}: ${L}. See you tomorrow!`, 'ok');
+        if (!calm) confetti(scene, 10, false);
+      },
+    };
+    T[tier]();
+  }
+  function fx(el, cls, ms) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
+  function layer(scene) {
+    const l = document.createElement('div');
+    l.className = 'fx-layer';
+    scene.appendChild(l);
+    setTimeout(() => l.remove(), 3200);
+    return l;
+  }
+  const COLS = () => ORDERS.map(o => COLOR[o]);
+  function confetti(scene, count, withUtensils) {
+    const l = layer(scene), cols = COLS();
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('span');
+      p.className = 'confetti';
+      if (withUtensils && i % 4 === 0) { p.innerHTML = chipSvg(pick(UT)); p.style.color = pick(cols); p.classList.add('ut'); }
+      else p.style.background = pick(cols);
+      p.style.left = (5 + Math.random() * 90) + '%';
+      p.style.setProperty('--dx', (Math.random() * 120 - 60).toFixed(0) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 720 - 360).toFixed(0) + 'deg');
+      p.style.animationDuration = (1.1 + Math.random() * 1.1).toFixed(2) + 's';
+      p.style.animationDelay = (Math.random() * 0.25).toFixed(2) + 's';
+      l.appendChild(p);
+    }
+  }
+  function firework(scene) {
+    const l = layer(scene), cols = COLS();
+    [[30, 35], [70, 28], [50, 45]].forEach(([x, y], k) => {
+      for (let i = 0; i < 12; i++) {
+        const p = document.createElement('span');
+        p.className = 'spark';
+        p.innerHTML = chipSvg(UT[i % 3]);
+        p.style.color = cols[(i + k * 2) % cols.length];
+        p.style.left = x + '%'; p.style.top = y + '%';
+        const a = (i / 12) * Math.PI * 2, r = 60 + Math.random() * 20;
+        p.style.setProperty('--tx', (Math.cos(a) * r).toFixed(0) + 'px');
+        p.style.setProperty('--ty', (Math.sin(a) * r).toFixed(0) + 'px');
+        p.style.animationDelay = (k * 0.35) + 's';
+        l.appendChild(p);
+      }
+    });
+  }
+  function hop() {
+    document.querySelectorAll('#slots .bin, #slots .rack').forEach((b, i) => {
+      b.style.animationDelay = (i * 0.12) + 's';
+      fx(b, 'hop', 1200);
+    });
+  }
+  function tumbleweed(scene) {
+    const l = layer(scene);
+    const t = document.createElement('span');
+    t.className = 'tumble';
+    t.innerHTML = '<svg viewBox="0 0 10 10"><path fill="#b49a6a" d="M3 0h4v1h2v2h1v4H9v2H7v1H3V9H1V7H0V3h1V1h2z"/><path fill="#8d7548" d="M3 2h1v1H3zm3 1h2v1H6zM2 5h2v1H2zm4 1h1v2H6zM4 7h1v1H4z"/></svg>';
+    l.appendChild(t);
+  }
+  function zzz(scene) {
+    const l = layer(scene);
+    ['z', 'z', 'Z'].forEach((c, i) => {
+      const z = document.createElement('span');
+      z.className = 'zzz'; z.textContent = c;
+      z.style.animationDelay = (i * 0.45) + 's';
+      z.style.left = (52 + i * 6) + '%';
+      l.appendChild(z);
+    });
   }
 
   async function save() {
     const code = draftCode();
     if (!code || busy || isLocked()) return;
     const correcting = editing;
-    const prevStreak = stats().streak;
+    const before = stats();
+    const prevStreak = before.streak;
     busy = true; renderEntry(); setStatus('SAVING…');
     try {
       if (correcting) await store.update({ day: sel, ord: code });
       else await store.insert({ day: sel, ord: code });
       entries.set(sel, code);
       editing = false;
-      SFX.save();
       const st = stats();
-      pop(correcting ? 'CORRECTED!' : st.streak > prevStreak && st.streak >= 3 ? `STREAK ×${st.streak}!` : '+1 DAY!');
-      setStatus(`${correcting ? 'Corrected' : 'Logged'} ${short(sel)}: ${label(code)}`, 'ok');
+      if (PIXEL && !correcting) {
+        const day = sel;
+        setTimeout(() => react(code, day, before), 40); // after the re-render below
+      } else {
+        pop(correcting ? 'CORRECTED!' : st.streak > prevStreak && st.streak >= 3 ? `STREAK ×${st.streak}!` : '+1 DAY!');
+        setStatus(`${correcting ? 'Corrected' : 'Logged'} ${short(sel)}: ${label(code)}`, 'ok');
+      }
     } catch (e) {
-      SFX.err();
       if (e.code === 'taken') {
         busy = false;
         await load(true);
@@ -376,14 +583,12 @@
     if (busy || !entries.has(sel)) return;
     editing = true;
     setDraftFromEntry();
-    SFX.pick(1);
     setStatus('');
     renderEntry();
   }
   function cancelOrReset() {
     if (editing) { editing = false; setDraftFromEntry(); setStatus('Correction cancelled.'); }
     else { draft = [null, null, null]; mixed = false; setStatus(''); }
-    SFX.undo();
     renderEntry();
   }
   async function del() {
@@ -394,10 +599,8 @@
       await store.remove(sel);
       entries.delete(sel);
       editing = false;
-      draft = [null, null, null]; mixed = false;
-      SFX.del(); setStatus('ENTRY DELETED', 'ok');
-    } catch (e) {
-      SFX.err(); setStatus('DELETE FAILED: ' + e.message, 'err');
+      draft = [null, null, null]; mixed = false; setStatus('ENTRY DELETED', 'ok');
+    } catch (e) { setStatus('DELETE FAILED: ' + e.message, 'err');
     } finally {
       busy = false; renderAll();
     }
@@ -483,6 +686,15 @@
       'Consult the fork before making major decisions.', 'The knife knows. The knife always knows.', 'Trust the process. Wash the spoons.',
     ];
     const quip = quips[(st.n + wd) % quips.length];
+    if (PIXEL) {
+      const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      const when = dayDiff(todayKey(), target) === 0 ? 'today' : dayDiff(todayKey(), target) === 1 ? 'tomorrow' : FULL[wd];
+      el.innerHTML = `
+        <div class="guess-line">My guess for <b>${when}</b>:</div>
+        <div class="oracle-best">${glyph(best)}<div><div class="big">${best === 'MIX' ? 'MIXED' : best}</div><div class="conf">${pct(p[best], 1)}% sure</div></div></div>
+        <div class="oracle-why">I look at what's most common, what usually follows ${last[1] === 'MIX' ? 'a mixed day' : last[1]}, and past ${FULL[wd]}s.</div>`;
+      return;
+    }
     el.innerHTML = `
       <div class="oracle-target">PROPHECY FOR ${esc(pretty(target))}</div>
       <div class="oracle-best">${glyph(best)}<div><div class="big">${best}</div><div class="conf">${pct(p[best], 1)}% · CONFIDENCE ${conf}</div></div></div>
@@ -691,78 +903,6 @@
       `<span class="li"><span class="sw ${o}" style="background-color:${COLOR[o]}"></span>${o === 'MIX' ? 'MIXED' : o}</span>`).join('');
   }
 
-  // ------------------------------------------------------------------- importer
-  let parsed = [];
-  function parseDate(s) {
-    let m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-    let y, mo, d;
-    if (m) { [, y, mo, d] = m.map(Number); }
-    else {
-      m = s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
-      if (!m) return null;
-      [, d, mo, y] = m.map(Number);
-      if (y < 100) y += 2000;
-    }
-    const dt = new Date(y, mo - 1, d);
-    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return { bad: m[0] };
-    return { key: keyOf(dt), raw: m[0] };
-  }
-  function parseOrder(s) {
-    s = s.toLowerCase();
-    if (/\b(mix|mixed|blandet|random|none|chaos|kaos|ingen|rod|\?+)/.test(s)) return 'MIX';
-    s = s.replace(/knives|knife|knive|kniv(e|ene)?/g, 'k')
-         .replace(/spoons?|ske(er|en|erne)?/g, 's')
-         .replace(/forks?|gafl(er|erne)?|gaffel(en)?/g, 'f')
-         .replace(/[^fks]/g, '');
-    const o = s.toUpperCase();
-    return ORDERS.includes(o) ? o : null;
-  }
-  function importParse() {
-    const lines = $('importText').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    const t = todayKey();
-    parsed = lines.map(line => {
-      const d = parseDate(line);
-      if (!d) return { line, err: 'no date' };
-      if (d.bad) return { line, err: 'invalid date' };
-      if (d.key > t) return { line, err: 'in the future' };
-      const o = parseOrder(line.replace(d.raw, ' '));
-      if (!o) return { line, err: 'order not understood' };
-      return { line, day: d.key, ord: o };
-    });
-    // last one wins for duplicate dates
-    const seen = new Map();
-    parsed.forEach((p, i) => { if (p.day) { if (seen.has(p.day)) parsed[seen.get(p.day)].err = 'duplicate (later line wins)'; seen.set(p.day, i); } });
-    const ok = parsed.filter(p => !p.err);
-    const over = ok.filter(p => entries.has(p.day) && entries.get(p.day) !== p.ord).length;
-    const same = ok.filter(p => entries.get(p.day) === p.ord).length;
-    $('importGo').disabled = !ok.length;
-    $('importGo').textContent = ok.length ? `IMPORT ${ok.length}` : 'IMPORT';
-    if (!lines.length) { $('importPreview').innerHTML = ''; return; }
-    $('importPreview').innerHTML = `<div class="sum">${ok.length} ok · ${parsed.length - ok.length} skipped${over ? ` · <span class="over">${over} will overwrite</span>` : ''}${same ? ` · ${same} unchanged` : ''}</div>
-      <table>${parsed.map(p => p.err
-        ? `<tr><td class="bad">✗ ${esc(p.err)}</td><td class="src" colspan="2">${esc(p.line)}</td></tr>`
-        : `<tr><td>${esc(short(p.day))} ${dateOf(p.day).getFullYear()}</td><td>${glyph(p.ord)} <span class="code">${p.ord}</span>${entries.has(p.day) && entries.get(p.day) !== p.ord ? ` <span class="over">(was ${entries.get(p.day)})</span>` : ''}</td><td class="src">${esc(p.line)}</td></tr>`).join('')}</table>`;
-  }
-  async function importGo() {
-    const rows = parsed.filter(p => !p.err).map(p => ({ day: p.day, ord: p.ord }));
-    if (!rows.length || busy) return;
-    busy = true; $('importGo').disabled = true; $('importGo').textContent = 'IMPORTING…';
-    try {
-      await store.upsert(rows);
-      rows.forEach(r => entries.set(r.day, r.ord));
-      SFX.save();
-      $('importPreview').innerHTML = `<div class="sum" style="color:var(--good)">Imported ${rows.length} day${rows.length === 1 ? '' : 's'}.</div>`;
-      $('importText').value = ''; parsed = [];
-      $('importGo').textContent = 'IMPORT';
-    } catch (e) {
-      SFX.err();
-      $('importPreview').insertAdjacentHTML('afterbegin', `<div class="sum bad">Import failed: ${esc(e.message)}</div>`);
-      $('importGo').disabled = false; $('importGo').textContent = `IMPORT ${rows.length}`;
-    } finally {
-      busy = false; setDraftFromEntry(); renderAll();
-    }
-  }
-
   // -------------------------------------------------------------------- tooltip
   const tip = $('tip');
   let tipTimer = 0;
@@ -820,22 +960,11 @@
   $('del').addEventListener('click', del);
   $('reset').addEventListener('click', cancelOrReset);
   $('fix').addEventListener('click', startFix);
-  $('mute').addEventListener('click', () => { muted = !muted; localStorage.setItem(LS_MUTE, muted ? '1' : '0'); renderMute(); SFX.pick(2); });
   $('history').addEventListener('click', e => {
     const c = e.target.closest('[data-day]');
     if (!c) return;
     goto(c.dataset.day);
     $('entry').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-  $('importParse').addEventListener('click', importParse);
-  $('importGo').addEventListener('click', importGo);
-  $('importText').addEventListener('input', () => { $('importGo').disabled = true; });
-  $('importFile').addEventListener('change', async e => {
-    const f = e.target.files[0];
-    if (!f) return;
-    $('importText').value = await f.text();
-    e.target.value = '';
-    importParse();
   });
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
@@ -882,7 +1011,6 @@
     b.hidden = false;
     b.innerHTML = 'DEMO MODE: entries are only saved in this browser. Fill in <code>config.js</code> to share them with the office.';
   }
-  renderMute();
   renderLegend();
   renderAll();
   load();

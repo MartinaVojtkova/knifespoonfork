@@ -21,7 +21,6 @@
         <span class="t1">KNIFE</span><span class="dot">·</span><span class="t2">SPOON</span><span class="dot">·</span><span class="t3">FORK</span>
       </h1>
       <p class="sub">THE DAILY DIRTY CUTLERY LOG<span id="est"></span></p>
-      <button id="mute" class="btn tiny ghost" type="button" aria-pressed="false">♪ SOUND ON</button>
     </header>
 
     <div id="banner" class="banner" hidden></div>
@@ -94,22 +93,6 @@
         <div id="legend" class="legend"></div>
       </section>
     </div>
-
-    <details class="panel importer" id="importer">
-      <summary><h2>▶ IMPORT OLD ENTRIES</h2></summary>
-      <p class="note">
-        Paste one day per line, or load a CSV file. Dates like <code>2025-03-14</code>, <code>14/03/2025</code> or <code>14.03.25</code>.
-        Orders like <code>fork knife spoon</code>, <code>F-K-S</code>, <code>FKS</code> (Danish <code>gaffel/kniv/ske</code> works too).
-        Days that already exist get overwritten.
-      </p>
-      <textarea id="importText" rows="8" spellcheck="false" placeholder="2025-03-14, fork-knife-spoon&#10;17/03/2025;KSF&#10;18.03.25 spoon fork knife"></textarea>
-      <div class="actions">
-        <label class="btn ghost file">LOAD FILE<input id="importFile" type="file" accept=".csv,.txt,.tsv,text/plain,text/csv"></label>
-        <button id="importParse" class="btn ghost" type="button">PREVIEW</button>
-        <button id="importGo" class="btn primary" type="button" disabled>IMPORT</button>
-      </div>
-      <div id="importPreview" class="import-preview"></div>
-    </details>
 
     <footer>
       <p>LEFT → RIGHT · ONE ENTRY PER DAY · NO PATTERNS GUARANTEED</p>

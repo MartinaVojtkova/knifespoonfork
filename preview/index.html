@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Knife Spoon Fork</title>
+  <meta name="description" content="The daily dirty cutlery log. Science, probably.">
+  <meta name="theme-color" content="#c9f2e6">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="pixel">
+  <main>
+    <header class="title">
+      <h1><span class="t1">KNIFE</span><span class="t2">SPOON</span><span class="t3">FORK</span></h1>
+      <p class="sub">The daily dirty cutlery log<span id="est"></span></p>
+    </header>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <!-- ENTRY: the kitchen scene -->
+    <section class="entry" id="entry" aria-label="Log today's order">
+      <div class="scene">
+        <div class="datebar">
+          <button id="prev" class="nav" type="button" aria-label="Previous day">◀</button>
+          <div class="date sign">
+            <div id="dateLabel" class="date-main"></div>
+            <div id="dateSub" class="date-sub"></div>
+          </div>
+          <button id="next" class="nav" type="button" aria-label="Next day">▶</button>
+        </div>
+        <div class="slots" id="slots"></div>
+        <div class="counter" aria-hidden="true"></div>
+      </div>
+
+      <div class="tray" id="tray"></div>
+
+      <div class="dialog">
+        <p class="hint" id="hint">Drag each utensil into its container, <b>left → right</b> as you see them. Tapping works too<span class="keys">, or press <kbd>F</kbd> <kbd>K</kbd> <kbd>S</kbd></span>.</p>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button id="del" class="btn danger" type="button" hidden>Delete</button>
+          <button id="reset" class="btn" type="button">Reset</button>
+          <button id="fix" class="btn" type="button" hidden>Correct a mistake</button>
+          <button id="save" class="btn primary" type="button" disabled>Save</button>
+        </div>
+        <span class="more" aria-hidden="true">▼</span>
+      </div>
+      <div id="pop" class="pop" aria-hidden="true"></div>
+    </section>
+
+    <section class="hud" id="hud" aria-label="Summary"></section>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>High scores</h2>
+        <p class="note">How often each order has appeared</p>
+        <div id="freq"></div>
+      </section>
+
+      <section class="panel oracle-panel">
+        <h2>Tomorrow's guess</h2>
+        <p class="note">The sponge predicts the next order from past days.</p>
+        <div class="oracle-wrap">
+          <div class="sponge" id="sponge" aria-hidden="true"></div>
+          <div class="bubble"><div id="oracle"></div></div>
+        </div>
+      </section>
+
+      <section class="panel wide">
+        <h2>History</h2>
+        <p class="note">Most recent on the right. Tap a day to edit it.</p>
+        <div id="history" class="scroll-x"></div>
+        <div id="legend" class="legend"></div>
+      </section>
+    </div>
+
+    <details class="panel drawer">
+      <summary><h2>More stats</h2><span class="note">for the nerds</span></summary>
+      <div class="grid inner">
+        <section class="sub-panel wide">
+          <h3>Weekday matrix</h3>
+          <p class="note">Days per weekday and order. Outlined = that weekday's favourite.</p>
+          <div id="weekday" class="scroll-x"></div>
+        </section>
+        <section class="sub-panel">
+          <h3>Position map</h3>
+          <p class="note">Where each utensil tends to end up</p>
+          <div id="position"></div>
+        </section>
+        <section class="sub-panel">
+          <h3>Pattern detector</h3>
+          <p class="note">χ² tests. Is the cutlery trying to tell us something?</p>
+          <div id="pattern"></div>
+        </section>
+      </div>
+    </details>
+
+    <footer>
+      <p>Left → right · one entry per day · no patterns guaranteed</p>
+    </footer>
+  </main>
+
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+
+  <script src="../config.js"></script>
+  <script src="../app.js"></script>
+  <script>
+    // The Oracle: a wise old dish sponge (pixel art).
+    (() => {
+      const P = { o: '#3a2f45', y: '#ffd166', Y: '#f4b740', g: '#3f9d5a', G: '#2f7a45', w: '#ffffff', k: '#3a2f45', p: '#f28c8c' };
+      const M = [
+        '.oooooooooooooo.',
+        'oGgGgGgGgGgGgGgo',
+        'ogGgGgGgGgGgGgGo',
+        'oooooooooooooooo',
+        'oyyyyyyyyyyyyyYo',
+        'oyywwkyyyywwkyYo',
+        'oyywkkyyyywkkyYo',
+        'oyyyyyyyyyyyyyYo',
+        'oypyyyokkoyyypYo',
+        'oyyyyyyooyyyyyYo',
+        'oyyYyyyyyyyYyyYo',
+        'oYYYYYYYYYYYYYYo',
+        '.oooooooooooooo.',
+      ];
+      let r = '';
+      M.forEach((row, y) => [...row].forEach((c, x) => { if (P[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${P[c]}"/>`; }));
+      document.getElementById('sponge').innerHTML = `<svg viewBox="0 0 16 13" shape-rendering="crispEdges">${r}</svg>`;
+    })();
+  </script>
+</body>
+</html>
