@@ -484,7 +484,7 @@
           `${L}. Nothing new to see here.`,
           `Ah yes, ${L}. Again. Seen it ${times}.`,
           'The cutlery is in its comfort zone. Nothing to report.',
-          `${L}, as foretold. Madame Jordskok saw this coming.`,
+          `${L}, as foretold. Evangeline saw this coming.`,
         ]), 'ok');
         if (calm) return;
         pick([() => tumbleweed(scene), () => zzz(scene), () => fx(scene, 'sigh', 1600)])();
