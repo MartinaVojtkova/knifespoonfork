@@ -5,8 +5,8 @@ It's a static site (plain HTML/CSS/JS, no build step) and stores its data in a f
 
 ```
 index.html   page
-style.css    arcade theme
-app.js       everything else: entry, storage, charts, stats, importer
+style.css    pixel "milkshake bar" theme
+app.js       everything else: entry, storage, charts, stats, save reactions
 config.js    Supabase URL + key (empty = demo mode, data stays in your browser)
 favicon.svg
 supabase/migrations/20261211000000_init.sql   run once in Supabase
@@ -52,7 +52,6 @@ If that happens, click **Restore** in the dashboard. No data is lost.
 - Drag each utensil into its container, left to right as you see them at the station.
   You can also tap a utensil to put it in the next empty container. Tap a container to empty it.
   Choose **MIXED** if there's no clean order.
-- Use ◀ ▶ (or tap a day in the history) to fill in or fix past days. There is one entry per day,
-  and saving overwrites it.
-- Already have a spreadsheet of old data? Paste it under **Import old entries**.
+- Use ◀ ▶ (or tap a day in the history) to fill in past days. Each day can be logged once;
+  after that it's locked, and **CORRECT A MISTAKE** unlocks it for a fix.
 - Keyboard: `F` `K` `S` place utensils, `M` = mixed, `Backspace` = undo, `Enter` = save, `←` `→` change day.

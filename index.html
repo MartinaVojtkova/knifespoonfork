@@ -4,99 +4,99 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Knife Spoon Fork</title>
-  <meta name="description" content="The daily dirty cutlery container log. Science, probably.">
-  <meta name="theme-color" content="#120e24">
+  <meta name="description" content="The daily dirty cutlery log. Science, probably.">
+  <meta name="theme-color" content="#c9f2e6">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=202612111421">
 </head>
-<body>
-  <div class="stars" aria-hidden="true"></div>
-
+<body class="pixel">
   <main>
     <header class="title">
-      <h1>
-        <span class="t1">KNIFE</span><span class="dot">·</span><span class="t2">SPOON</span><span class="dot">·</span><span class="t3">FORK</span>
-      </h1>
-      <p class="sub">THE DAILY DIRTY CUTLERY LOG<span id="est"> · 202 CANTEEN</span></p>
+      <h1><span class="t1">KNIFE</span><span class="t2">SPOON</span><span class="t3">FORK</span></h1>
+      <p class="sub">The daily dirty cutlery log<span id="est">202 Canteen</span></p>
     </header>
 
     <div id="banner" class="banner" hidden></div>
 
-    <!-- ENTRY -->
-    <section class="panel entry" id="entry">
-      <h2>▶ LOG THE DROP</h2>
-      <div class="datebar">
-        <button id="prev" class="btn small" type="button" aria-label="Previous day">◀</button>
-        <div class="date">
-          <div id="dateLabel" class="date-main"></div>
-          <div id="dateSub" class="date-sub"></div>
+    <!-- ENTRY: the kitchen scene -->
+    <section class="entry" id="entry" aria-label="Log today's order">
+      <div class="scene">
+        <div class="datebar">
+          <button id="prev" class="nav" type="button" aria-label="Previous day">◀</button>
+          <div class="date sign">
+            <div id="dateLabel" class="date-main"></div>
+            <div id="dateSub" class="date-sub"></div>
+          </div>
+          <button id="next" class="nav" type="button" aria-label="Next day">▶</button>
         </div>
-        <button id="next" class="btn small" type="button" aria-label="Next day">▶</button>
+        <div class="slots" id="slots"></div>
+        <div class="counter" aria-hidden="true"></div>
       </div>
 
-      <p class="hint" id="hint">Drag each utensil into its container, <b>LEFT → RIGHT</b> as you see them. Tapping works too<span class="keys">, or press <kbd>F</kbd> <kbd>K</kbd> <kbd>S</kbd></span>.</p>
-
-      <div class="slots" id="slots"></div>
       <div class="tray" id="tray"></div>
 
-      <div class="actions">
-        <button id="del" class="btn ghost danger" type="button" hidden>DELETE</button>
-        <button id="reset" class="btn ghost" type="button">RESET</button>
-        <button id="fix" class="btn ghost" type="button" hidden>CORRECT A MISTAKE</button>
-        <button id="save" class="btn primary" type="button" disabled>SAVE</button>
+      <div class="dialog">
+        <p class="hint" id="hint">Drag each utensil into its container, <b>left → right</b> as you see them. Tapping works too<span class="keys">, or press <kbd>F</kbd> <kbd>K</kbd> <kbd>S</kbd></span>.</p>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button id="del" class="btn danger" type="button" hidden>Delete</button>
+          <button id="reset" class="btn" type="button">Reset</button>
+          <button id="fix" class="btn" type="button" hidden>Correct a mistake</button>
+          <button id="save" class="btn primary" type="button" disabled>Save</button>
+        </div>
+        <span class="more" aria-hidden="true">▼</span>
       </div>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
       <div id="pop" class="pop" aria-hidden="true"></div>
     </section>
 
-    <!-- HUD -->
     <section class="hud" id="hud" aria-label="Summary"></section>
 
     <div class="grid">
       <section class="panel">
-        <h2>▶ HIGH SCORES</h2>
+        <h2>High scores</h2>
         <p class="note">How often each order has appeared</p>
         <div id="freq"></div>
       </section>
 
-      <section class="panel">
-        <h2>▶ THE ORACLE</h2>
-        <p class="note">Predictions from past data</p>
-        <div id="oracle"></div>
+      <section class="panel oracle-panel">
+        <h2>Cutlery Fortune Teller</h2>
+        <p class="note">Evangeline, Jerusalem artichoke and part-time psychic, reads the next order in a pot of mystic goo.</p>
+        <div class="oracle-wrap">
+          <div class="seer" id="seer" aria-hidden="true"></div>
+          <div class="bubble"><div id="oracle"></div></div>
+        </div>
       </section>
 
-      <section class="panel wide">
-        <h2>▶ WEEKDAY MATRIX</h2>
-        <p class="note">Days logged per weekday and order. Outlined cell = that weekday's favourite.</p>
-        <div id="weekday" class="scroll-x"></div>
-      </section>
-
-      <section class="panel">
-        <h2>▶ POSITION MAP</h2>
+      <section class="panel position-panel">
+        <h2>Position map</h2>
         <p class="note">Where each utensil tends to end up</p>
         <div id="position"></div>
       </section>
 
-      <section class="panel">
-        <h2>▶ PATTERN DETECTOR</h2>
-        <p class="note">χ² tests. Is the cutlery trying to tell us something?</p>
-        <div id="pattern"></div>
-      </section>
-
-      <section class="panel wide">
-        <h2>▶ HISTORY</h2>
-        <p class="note">Most recent on the right. Tap a day to edit it.</p>
+      <section class="panel wide history-panel">
+        <h2>History</h2>
+        <p class="note">One column per week, newest on the right. Colours match the legend below. Tap a day to see or fix it.</p>
         <div id="history" class="scroll-x"></div>
         <div id="legend" class="legend"></div>
       </section>
     </div>
 
+    <details class="panel drawer">
+      <summary><h2>More stats</h2><span class="note">for the nerds</span></summary>
+      <div class="grid inner">
+        <section class="sub-panel">
+          <h3>Pattern detector</h3>
+          <p class="note">χ² tests. Is the cutlery trying to tell us something?</p>
+          <div id="pattern"></div>
+        </section>
+      </div>
+    </details>
+
     <footer>
-      <p>LEFT → RIGHT · ONE ENTRY PER DAY · NO PATTERNS GUARANTEED</p>
-      <p class="dim">INSERT COIN TO CONTINUE</p>
+      <p>Left → right · one entry per day · no patterns guaranteed</p>
     </footer>
   </main>
 
@@ -104,5 +104,28 @@
 
   <script src="config.js?v=202612111421"></script>
   <script src="app.js?v=202612111421"></script>
+  <script>
+    // Evangeline, the Cutlery Fortune Teller: a Jerusalem artichoke reading the future
+    // from a pot of bubbling yellow/red/green/orange goo (pixel art, two animation frames).
+    (() => {
+      const P = { o: '#3a2f45', k: '#3a2f45', g: '#ffd166', p: '#a066e8', P: '#7440bd', t: '#e0b47c', T: '#b3844d',
+                  w: '#ffffff', r: '#f59fa8', y: '#ffd23f', R: '#ef4444', G: '#4cc35a', O: '#ff8c2a',
+                  s: '#d0613f', S: '#9c4128' };
+      const body = [
+        '......ogo......', '.....ogggo.....', '...oooogoooo...', '..oppppppppPo..', '.opppPppppPPPo.', '.oPPPPPPPPPPPo.',
+        '.otttttttttTTo.', 'otttttttttttTTo', 'ottwkttttwktTTo', 'ottkkttttkktTTo', '.otttttttttTTo.', 'ortttoootttrTo.',
+        'otttttttttttTTo', 'ottTtttttttTtTo', '.otttttttttTTo.', 'ottttTttttttTTo', 'otttttttttttTTo', '.otTtttttTttTo.',
+        '..otttttttTTo..', '...ooooooooo...',
+      ];
+      const pot = ['ossssssso', 'osSsssSso', '.ossssSo.', '..ossSo..', '.ooooooo.'];
+      const gooA = ['....O....', '..R...y..', '..oyyGo..', '.oyRRGGo.', 'oGGyOOROo'];
+      const gooB = ['..y......', '......R..', '..oGGyo..', '.oORRyyo.', 'oyyGGORRo'];
+      const px = (rows, x0, y0) => rows.map((row, y) => [...row].map((c, x) =>
+        P[c] ? `<rect x="${x + x0}" y="${y + y0}" width="1" height="1" fill="${P[c]}"/>` : '').join('')).join('');
+      document.getElementById('seer').innerHTML =
+        `<svg viewBox="0 0 24 20" shape-rendering="crispEdges">${px(body, 0, 0)}${px(pot, 15, 13)}` +
+        `<g class="goo-a">${px(gooA, 15, 8)}</g><g class="goo-b">${px(gooB, 15, 8)}</g></svg>`;
+    })();
+  </script>
 </body>
 </html>
