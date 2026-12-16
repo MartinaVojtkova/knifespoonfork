@@ -617,21 +617,24 @@ footer { text-align: center; color: var(--text-3); margin-top: 22px; font-size: 
 .lastround .miss { color: var(--text-3); }
 
 /* avatars (science vegetables) */
-.av { display: inline-block; width: 30px; height: 30px; vertical-align: middle; flex: none; }
-.av svg { width: 100%; height: 100%; display: block; }
+.av { display: inline-block; width: 30px; height: 30px; vertical-align: middle; flex: none; overflow: hidden; line-height: 0; }
+.av svg { display: block; width: 100%; height: auto; }
 .av-ev .goo-b { display: none; }
 .avpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 2px 0 12px; }
 .avname { margin: -4px 0 10px; font-size: 20px; color: var(--text-2); }
 .avopt {
-  background: #fff; border: 3px solid var(--ink); padding: 3px; cursor: pointer; touch-action: manipulation;
-  aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  -webkit-appearance: none; appearance: none;
+  display: block; width: 100%; min-width: 0; margin: 0;
+  background: #fff; border: 3px solid var(--ink); border-radius: 0; padding: 3px;
+  cursor: pointer; touch-action: manipulation; line-height: 0; overflow: hidden;
 }
-.avopt svg { width: 100%; height: 100%; display: block; }
+/* size from the width only: percentage heights inside buttons go wrong on iPhone Safari */
+.avopt svg { display: block; width: 100%; height: auto; }
 .avopt[aria-checked="true"] { background: var(--butter); outline: 3px solid var(--cherry); outline-offset: 2px; }
 .avopt:focus-visible, .avbtn:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
 .gme { align-items: center; justify-content: flex-start; }
 .gme .linkish { margin-left: auto; }
-.avbtn { background: #fff; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); padding: 2px; cursor: pointer; line-height: 0; }
+.avbtn { -webkit-appearance: none; appearance: none; border-radius: 0; background: #fff; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); padding: 2px; cursor: pointer; line-height: 0; }
 .avbtn .av { width: 40px; height: 40px; }
 .avbtn[aria-expanded="true"] { background: var(--butter); }
 .lb .nm .av { margin-right: 8px; }
