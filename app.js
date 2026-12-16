@@ -159,6 +159,7 @@
   const short = k => { const d = dateOf(k); return `${WD[wdOf(k)]} ${d.getDate()} ${MON[d.getMonth()]}`; };
   function prevWorkday(k) { do k = addDays(k, -1); while (isWeekend(k)); return k; }
   function nextWorkday(k) { do k = addDays(k, 1); while (isWeekend(k)); return k; }
+  const lastWorkday = () => { const t = todayKey(); return isWeekend(t) ? prevWorkday(t) : t; }; // newest loggable day
 
   // -------------------------------------------------------------------- storage
   const cfg = window.KSF_CONFIG || {};
@@ -234,7 +235,7 @@
 
   // ---------------------------------------------------------------------- state
   let entries = new Map();      // day -> ord
-  let sel = todayKey();         // selected day
+  let sel = lastWorkday();      // selected day (never a weekend)
   let draft = [null, null, null]; // utensil per container, left → right
   let mixed = false;
   let fresh = -1;                   // container whose label should animate in
@@ -400,7 +401,8 @@
   document.addEventListener('pointercancel', dragEnd);
 
   function goto(k) {
-    const t = todayKey();
+    const t = lastWorkday();
+    if (isWeekend(k)) k = k > sel ? nextWorkday(k) : prevWorkday(k);
     sel = k > t ? t : k;
     editing = false;
     setDraftFromEntry();
@@ -586,6 +588,7 @@
       else await store.insert({ day: sel, ord: code });
       entries.set(sel, code);
       editing = false;
+      refreshGame(); // closes guessing for the day and scores it
       const st = stats();
       if (PIXEL && !correcting) {
         const day = sel;
@@ -626,6 +629,7 @@
       await store.remove(sel);
       entries.delete(sel);
       editing = false;
+      refreshGame();
       draft = [null, null, null]; mixed = false; setStatus('ENTRY DELETED', 'ok');
     } catch (e) { setStatus('DELETE FAILED: ' + e.message, 'err');
     } finally {
@@ -686,27 +690,38 @@
   }
 
   // -------------------------------------------------------------------- oracle
+  // Evangeline's reading for day `target`, from the days logged before it: three opinions
+  // (overall, what followed the last order, same weekday), each add-one smoothed, averaged.
+  // The database runs the same formula (ksf_evangeline_pick) when she plays the guessing game,
+  // so ranking compares exact integers and ties go to the earlier order in ALL.
+  function prophecy(target) {
+    const rows = sorted().filter(([d]) => d < target);
+    if (rows.length < 3) return null;
+    const last = rows[rows.length - 1], wd = wdOf(target);
+    const one = () => Object.fromEntries(ALL.map(o => [o, 1]));
+    const A = one(), B = one(), C = one();
+    let nTrans = 0, nWd = 0;
+    rows.forEach(([d, o], i) => {
+      A[o]++;
+      if (i && rows[i - 1][1] === last[1]) { B[o]++; nTrans++; }
+      if (wdOf(d) === wd) { C[o]++; nWd++; }
+    });
+    const sum = m => ALL.reduce((s, o) => s + m[o], 0);
+    const [sa, sb, sc] = [sum(A), sum(B), sum(C)];
+    const p = Object.fromEntries(ALL.map(o => [o, (A[o] / sa + B[o] / sb + C[o] / sc) / 3]));
+    const score = o => A[o] * sb * sc + B[o] * sa * sc + C[o] * sa * sb;
+    const ranked = [...ALL].sort((x, y) => score(y) - score(x));
+    return { p, ranked, last, wd, nTrans, nWd };
+  }
   function renderOracle(st) {
     const el = $('oracle');
     if (st.n < 3) { el.innerHTML = `<p class="dim">${PIXEL ? 'Evangeline needs at least 3 days in the goo' : 'The oracle needs at least 3 days of data'} to see the future.</p>`; return; }
     const t = todayKey();
     const target = !entries.has(t) && !isWeekend(t) ? t : nextWorkday(t);
-    const last = st.rows[st.rows.length - 1];
-    const wd = wdOf(target);
-
-    // three opinions, each add-one smoothed, then averaged
-    const overall = Object.fromEntries(ALL.map(o => [o, st.count[o] + 1]));
-    const trans = Object.fromEntries(ALL.map(o => [o, 1]));
-    let nTrans = 0;
-    st.rows.forEach(([, o], i) => { if (i && st.rows[i - 1][1] === last[1]) { trans[o]++; nTrans++; } });
-    const byWd = Object.fromEntries(ALL.map(o => [o, 1]));
-    let nWd = 0;
-    st.rows.forEach(([d, o]) => { if (wdOf(d) === wd) { byWd[o]++; nWd++; } });
-    const norm = m => { const s = Object.values(m).reduce((a, b) => a + b, 0); return Object.fromEntries(ALL.map(o => [o, m[o] / s])); };
-    const [a, b, c] = [norm(overall), norm(trans), norm(byWd)];
-    const p = Object.fromEntries(ALL.map(o => [o, (a[o] + b[o] + c[o]) / 3]));
-    const ranked = [...ALL].sort((x, y) => p[y] - p[x]);
-    const best = ranked[0];
+    const { p, ranked, last, wd, nTrans, nWd } = prophecy(target);
+    // once guessing has closed, show the guess she locked in for the leaderboard
+    const locked = !gameOpenDays().includes(target) && board.find(g => g.bot && g.day === target && g.ord);
+    const best = locked ? locked.ord : ranked[0];
     const conf = p[best] > 0.4 ? 'HIGH' : p[best] > 0.25 ? 'MEDIUM' : 'LOW';
     const quips = [
       'The spoons have spoken.', 'Results not legally binding.', 'Past performance is no guarantee of future cutlery.',
@@ -725,13 +740,13 @@
           `*sniffs the goo* Ah yes. <b>${when}</b> smells like…`,
         ][(st.n + wd) % 5]}</div>
         <div class="oracle-best">${glyph(best)}<div><div class="big">${best === 'MIX' ? 'MIXED' : best}</div><div class="conf">${pct(p[best], 1)}% sure, says the goo</div></div></div>
-        <div class="oracle-why">The goo reveals the most common orders, what usually follows ${last[1] === 'MIX' ? 'a mixed day' : last[1]}, and past ${FULL[wd]}s.</div>`;
+        <div class="oracle-why">The goo reveals the most common orders, what usually follows ${last[1] === 'MIX' ? 'a mixed day' : last[1]}, and past ${FULL[wd]}s.${locked ? ' This guess is locked in for the leaderboard.' : ''}</div>`;
       return;
     }
     el.innerHTML = `
       <div class="oracle-target">PROPHECY FOR ${esc(pretty(target))}</div>
       <div class="oracle-best">${glyph(best)}<div><div class="big">${best}</div><div class="conf">${pct(p[best], 1)}% · CONFIDENCE ${conf}</div></div></div>
-      <div class="oracle-list">${ranked.slice(1, 4).map(o => {
+      <div class="oracle-list">${ranked.filter(o => o !== best).slice(0, 3).map(o => {
         const v = Math.round(p[o] * 100);
         return `<div class="freq-row" data-tip="<span class='code'>${o}</span><br>${esc(label(o))}<br>${v}% chance">
           ${glyph(o)}<div class="track"><div class="bar ${o}" style="width:${(p[o] / p[best] * 100).toFixed(1)}%;background-color:${COLOR[o]}"></div></div>
@@ -741,14 +756,476 @@
       <div class="oracle-quip">“${quip}”</div>`;
   }
 
+  // Evangeline, the Cutlery Fortune Teller: a Jerusalem artichoke reading the future
+  // from a pot of bubbling yellow/red/green/orange goo (pixel art, two animation frames).
+  const SEER_SVG = (() => {
+    const P = { o: '#3a2f45', k: '#3a2f45', g: '#ffd166', p: '#a066e8', P: '#7440bd', t: '#e0b47c', T: '#b3844d',
+                w: '#ffffff', r: '#f59fa8', y: '#ffd23f', R: '#ef4444', G: '#4cc35a', O: '#ff8c2a',
+                s: '#d0613f', S: '#9c4128' };
+    const body = [
+      '......ogo......', '.....ogggo.....', '...oooogoooo...', '..oppppppppPo..', '.opppPppppPPPo.', '.oPPPPPPPPPPPo.',
+      '.otttttttttTTo.', 'otttttttttttTTo', 'ottwkttttwktTTo', 'ottkkttttkktTTo', '.otttttttttTTo.', 'ortttoootttrTo.',
+      'otttttttttttTTo', 'ottTtttttttTtTo', '.otttttttttTTo.', 'ottttTttttttTTo', 'otttttttttttTTo', '.otTtttttTttTo.',
+      '..otttttttTTo..', '...ooooooooo...',
+    ];
+    const pot = ['ossssssso', 'osSsssSso', '.ossssSo.', '..ossSo..', '.ooooooo.'];
+    const gooA = ['....O....', '..R...y..', '..oyyGo..', '.oyRRGGo.', 'oGGyOOROo'];
+    const gooB = ['..y......', '......R..', '..oGGyo..', '.oORRyyo.', 'oyyGGORRo'];
+    const px = (rows, x0, y0) => rows.map((row, y) => [...row].map((c, x) =>
+      P[c] ? `<rect x="${x + x0}" y="${y + y0}" width="1" height="1" fill="${P[c]}"/>` : '').join('')).join('');
+    return `<svg viewBox="0 0 24 20" shape-rendering="crispEdges">${px(body, 0, 0)}${px(pot, 15, 13)}` +
+        `<g class="goo-a">${px(gooA, 15, 8)}</g><g class="goo-b">${px(gooB, 15, 8)}</g></svg>`;
+  })();
+
+  // Avatars for the guessing game: science vegetables (pixel art, any size, drawn centred).
+  const AV_PAL = { o: '#3a2f45', w: '#ffffff', p: '#ff9fb8', r: '#e8344e', R: '#a8243a', g: '#4cc35a', G: '#2f8a3e',
+    l: '#a7e07a', L: '#6fbf4a', y: '#ffd23f', Y: '#e0a100', n: '#ff8c2a', N: '#c9601a', b: '#8fd0f5', B: '#3a86d4',
+    s: '#d5dbe2', S: '#8b96a4', v: '#a066e8', V: '#6a3aa8', t: '#e8c48a', T: '#b3844d', m: '#8a5a3c', e: '#c23a78', E: '#7d1f4c', M: '#4a3d5c', a: '#e3f0a6' };
+  const AVATARS = {
+    carrot: { name: 'Lab Carrot', px: [
+      '......g.g.......',
+      '.....gGgGg......',
+      '......gGg.......',
+      '....oooooooo....',
+      '...onnnnnnnNo...',
+      '..oBBBBBBBBBBo..',
+      '..oBbbbBBbbbBo..',
+      '..oBbobBBbobBo..',
+      '..oBBBBBBBBBBo..',
+      '...onnnnnnnNo...',
+      '...onnnooonNo...',
+      '....onnnnnNo....',
+      '....onnnnnNo....',
+      '.....onnnNo.....',
+      '......onNo......',
+      '.......oo.......',
+    ] },
+    broccoli: { name: 'Chemist Broccoli', px: [
+      '....ooo..ooo....',
+      '...ogggoogggo...',
+      '..ogggGggggGgo..',
+      '.oggGggggGgggGo.',
+      '.oGgggGggggGgGo.',
+      '..oGGooGGooGGo..',
+      '....ollllllo....',
+      '....olollolo.ooo',
+      '....opllllpo.owo',
+      '....olloollo.owo',
+      '....ollllllo.ogo',
+      '....ollllllo.ogo',
+      '....olllllLo.ogo',
+      '....oLLLLLLo..o.',
+      '.....oooooo.....',
+    ] },
+    onion: { name: 'Sir Onion', px: [
+      '.....oGo........',
+      '.....oGo......s.',
+      '....ovvVo.....w.',
+      '...ovvvvVo....w.',
+      '..ovvVvvvVo...w.',
+      '.ovvvVvvvvVo..w.',
+      'ovvvoVvvovvVo.w.',
+      'ovpvvVvvvpvVo.w.',
+      'oooovoooVvvVoYYY',
+      'oBYovVvvvvVo..m.',
+      'oYBovVvvvVo...Y.',
+      '.ooooVVVoo......',
+      '....m.m.m.......',
+    ] },
+    corn: { name: 'Prof. Corn', px: [
+      '...ooooooo...',
+      '.ooMMMMMMMoo.',
+      'oMMMMMMMMMMMo',
+      '.ooMMMMMMMooy',
+      '...oMMMMMo..y',
+      '...oyYyYyo..Y',
+      '...oYyYyYo...',
+      '...oyoyoyo...',
+      '...opyYypo...',
+      '...oyoooyo...',
+      '..goYyYyYog..',
+      '.gGoyYyYyoGg.',
+      '.gGgoYyYoGGg.',
+      '..gGGoooGGg..',
+      '...ggGGGgg...',
+    ] },
+    beet: { name: 'Detective Beet', px: [
+      '..g...g.........',
+      '..gG.Gg.........',
+      '...gGgG.........',
+      '..ooooooo.......',
+      '.oeeeeeeEo......',
+      'oeeeeeeeeEo.....',
+      'oeeoeeeoeEo.ooo.',
+      'oepeeeeepEoobwbo',
+      'oeeeoooeeEoobbbo',
+      '.oeeeeeeeo..ooo.',
+      '..oeeeeeo....m..',
+      '...oeeeo.....m..',
+      '....oEo.........',
+      '.....o..........',
+    ] },
+    avocado: { name: 'Hipster Avocado', px: [
+      '.....ooooo.....',
+      '....onnnnno....',
+      '...oNnNnNnNo...',
+      '...oGaaaaaGo...',
+      '..oGaoaaaoaGo..',
+      '..oGaMMaMMaGo..',
+      '.oGaaaaaaaaaGo.',
+      '.oGaaoooooaaGo.',
+      '.oGaomTmmmoaGo.',
+      '.oGaommmmmoaGo.',
+      '.oGaaommmoaaGo.',
+      '..oGaaoooaaGo..',
+      '...ooGGGGGoo...',
+      '.....ooooo.....',
+    ] },
+    pepper: { name: 'Bookworm Pepper', px: [
+      '.....ogo...........',
+      '.....oGo...........',
+      '..ooooGoooo........',
+      '.oyyyyyyyyYo.......',
+      '.oyoooyoooYo..r....',
+      '.oyowoyowoYooooooo.',
+      '.oyoooyoooYooBrBBwo',
+      '.oypyyyyypYooByyBwo',
+      '.oyyyoooyyYooBBBBwo',
+      '.oyyyyyyyyYooByyBwo',
+      '.oyyYyyYyyYooBBBBwo',
+      '.oYYYoYoYYYooBBBBwo',
+      '..ooo.o.ooo.ooooooo',
+    ] },
+    tomato: { name: 'Sporty Tomato', px: [
+      '...ooo......b...',
+      '..oGgGo.....bb..',
+      'oooGGGooo.......',
+      'orrrrGrrrro.....',
+      'oBBBBBBBBBo.....',
+      'orrrrrrrrRo.....',
+      'orrorrrorRo.....',
+      'orprrrrrpRo.....',
+      'orrrooorrRo.ooo.',
+      'orrrrrrrrRoonNno',
+      'orrrrrrrRo.oNNNo',
+      '.ooRRRRoo..onNno',
+      '...oooo.....ooo.',
+    ] },
+    eggplant: { name: 'Astro Eggplant', px: [
+      '....ooooo....',
+      '..oobbbbboo..',
+      '.ob...gG..wbo',
+      '.ob..ovvVo.bo',
+      'ob.ovvvvvVo.b',
+      'ob.ovovovVo.b',
+      'ob.opvvvpVo.b',
+      'ob.ovvovvVo.b',
+      '.ob.oVVVo.bo.',
+      '.ob..ooo..bo.',
+      '..oobbbbboo..',
+      '.ossssssssso.',
+      'osssrssBsssSo',
+      'ooooooooooooo',
+    ] },
+    radish: { name: 'DJ Radish', px: [
+      '....g.g.............',
+      '...gGgGg............',
+      '....gGg..........BB.',
+      '...SSSSSSS.......B..',
+      '.oSrrrrrrRSo.....B..',
+      'oBrrrrrrrrRBo...BB..',
+      'oBrrorrrorRBo.......',
+      '.orprrrrrpRo...ooo..',
+      '.orrrooorrRo..oMMMo.',
+      '..owwwwwwwso.oMMrMMo',
+      '...owwwwwso...oMMMo.',
+      '....owwwso.....ooo..',
+      '......os............',
+      '.......o............',
+    ] },
+  };
+  // square, centred viewBox around the drawing
+  function avatarSvg(key, cls) {
+    const a = AVATARS[key]; if (!a) return '';
+    const rows = a.px, H = rows.length, W = rows[0].length, S = Math.max(W, H) + 2;
+    const ox = (S - W) / 2, oy = (S - H) / 2;
+    const r = rows.map((row, y) => [...row].map((c, x) => AV_PAL[c] ? `<rect x="${x + ox}" y="${y + oy}" width="1" height="1" fill="${AV_PAL[c]}"/>` : '').join('')).join('');
+    return `<svg class="${cls || 'av'}" viewBox="0 0 ${S} ${S}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  }
+  const AV_KEYS = Object.keys(AVATARS);
+  function avatarHtml(name, key) {
+    if (key === 'evangeline') return `<span class="av av-ev">${SEER_SVG}</span>`;
+    if (!AVATARS[key]) { // no pick (yet): a steady default from the name
+      let h = 0;
+      for (const ch of String(name).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      key = AV_KEYS[h % AV_KEYS.length];
+    }
+    return `<span class="av" title="${esc(AVATARS[key].name)}">${avatarSvg(key)}</span>`;
+  }
+  $('seer').innerHTML = SEER_SVG;
+
+  // ------------------------------------------------------------ guessing game
+  // Guess today's order until 11:30 (Copenhagen time), or the next workday's any time.
+  // Only exact matches score. The rules live in the database
+  // (supabase/migrations/20261216100000_guesses.sql); demo mode runs a copy of them here.
+  const CUTOFF = '11:30';
+  const LS_ME = 'ksf.player.v1', LS_GAME = 'ksf.game.v1';
+  const api = DEMO ? '' : base.replace(/\/entries$/, '');
+  let me = (() => { try { const m = JSON.parse(localStorage.getItem(LS_ME)); return m && m.name && m.pin ? m : null; } catch (_) { return null; } })();
+  let board = [];      // { day, name, ord (null while hidden), bot }
+  let mine = {};       // day -> my guess, for the open days
+  let gameDay = null;  // the day being guessed
+  let gameBusy = false, gameMsg = '', gameMsgCls = '', gameSeq = 0;
+  let pickAv = AV_KEYS[Math.floor(Math.random() * AV_KEYS.length)]; // avatar chosen in the join form
+  let avOpen = false;  // avatar picker open for a logged-in player
+
+  function cph() { // the office clock
+    const f = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    return { day: `${f.year}-${f.month}-${f.day}`, hm: `${f.hour}:${f.minute}` };
+  }
+  function gameOpenDays() {
+    const { day, hm } = cph();
+    const out = [];
+    if (!isWeekend(day) && hm < CUTOFF && !entries.has(day)) out.push(day);
+    const n = nextWorkday(day);
+    if (!entries.has(n)) out.push(n);
+    return out;
+  }
+  const isRevealed = d => { const { day, hm } = cph(); return d < day || (d === day && (hm >= CUTOFF || entries.has(d))); };
+
+  async function rpc(fn, args) {
+    const res = await check(await fetch(`${api}/rpc/${fn}`, { method: 'POST', headers: headers(), body: JSON.stringify(args || {}), cache: 'no-store' }));
+    return res.json();
+  }
+  const demoGame = () => { try { return JSON.parse(localStorage.getItem(LS_GAME)) || { players: {}, guesses: [] }; } catch (_) { return { players: {}, guesses: [] }; } };
+  function demoLogin(g, name, pin, create) {
+    name = String(name || '').trim().replace(/\s+/g, ' ');
+    if (!name || name.length > 20 || /[<>]/.test(name)) return { ok: false, error: 'Pick a name of 1 to 20 characters.' };
+    if (!/^\d{4}$/.test(pin || '')) return { ok: false, error: 'The PIN is 4 digits.' };
+    if (name.toLowerCase() === 'evangeline') return { ok: false, error: 'That name belongs to a psychic vegetable. Pick another.' };
+    const p = g.players[name.toLowerCase()];
+    if (!p) {
+      if (!create) return { ok: false, error: 'Unknown player. Join again.' };
+      g.players[name.toLowerCase()] = { name, pin };
+      return { ok: true, name };
+    }
+    return p.pin === pin ? { ok: true, name: p.name, avatar: p.avatar } : { ok: false, error: create ? 'That name is taken, or the PIN is wrong.' : 'Wrong PIN.' };
+  }
+  function demoPut(g, day, name, ord, bot) {
+    const x = g.guesses.find(q => q.day === day && q.name === name);
+    if (x) x.ord = ord; else g.guesses.push({ day, name, ord, bot: !!bot });
+    localStorage.setItem(LS_GAME, JSON.stringify(g));
+  }
+  const game = DEMO ? {
+    async join(name, pin, avatar) {
+      const g = demoGame(), r = demoLogin(g, name, pin, true);
+      if (r.ok) { const p = g.players[r.name.toLowerCase()]; p.avatar = p.avatar || avatar; r.avatar = p.avatar; }
+      localStorage.setItem(LS_GAME, JSON.stringify(g));
+      return r;
+    },
+    async setAvatar(name, pin, avatar) {
+      const g = demoGame(), r = demoLogin(g, name, pin, false);
+      if (!r.ok) return r;
+      g.players[r.name.toLowerCase()].avatar = avatar;
+      localStorage.setItem(LS_GAME, JSON.stringify(g));
+      return { ok: true };
+    },
+    async guess(name, pin, day, ord) {
+      const g = demoGame(), r = demoLogin(g, name, pin, false);
+      if (!r.ok) return r;
+      if (!gameOpenDays().includes(day)) return { ok: false, error: 'Guessing for that day is closed.' };
+      demoPut(g, day, r.name, ord);
+      return { ok: true };
+    },
+    async mine(name, pin) {
+      const g = demoGame(), r = demoLogin(g, name, pin, false);
+      if (!r.ok) return r;
+      return { ok: true, name: r.name, avatar: r.avatar, guesses: g.guesses.filter(q => q.name === r.name && q.day >= cph().day) };
+    },
+    async board() {
+      const g = demoGame();
+      gameOpenDays().forEach(d => { const pr = prophecy(d); if (pr) demoPut(g, d, 'Evangeline', pr.ranked[0], true); });
+      const avOf = n => n === 'Evangeline' ? 'evangeline' : (g.players[n.toLowerCase()] || {}).avatar || null;
+      return g.guesses.map(q => ({ ...q, avatar: avOf(q.name), ord: q.bot || isRevealed(q.day) ? q.ord : null }))
+        .sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
+    },
+  } : {
+    join: (name, pin, avatar) => rpc('ksf_join', { p_name: name, p_pin: pin, p_avatar: avatar }),
+    setAvatar: (name, pin, avatar) => rpc('ksf_set_avatar', { p_name: name, p_pin: pin, p_avatar: avatar }),
+    guess: (name, pin, day, ord) => rpc('ksf_guess', { p_name: name, p_pin: pin, p_day: day, p_ord: ord }),
+    mine: (name, pin) => rpc('ksf_mine', { p_name: name, p_pin: pin }),
+    board: () => rpc('ksf_board'),
+  };
+
+  function forget() { me = null; mine = {}; localStorage.removeItem(LS_ME); }
+  async function refreshGame() {
+    const seq = ++gameSeq;
+    try {
+      const [b, m] = await Promise.all([game.board(), me ? game.mine(me.name, me.pin) : null]);
+      if (seq !== gameSeq) return;
+      board = Array.isArray(b) ? b : [];
+      if (m && m.ok) { me.name = m.name; me.avatar = m.avatar; mine = Object.fromEntries(m.guesses.map(g => [g.day, g.ord])); }
+      else if (m) {
+        gameMsg = m.error === 'Wrong PIN.' ? 'The saved PIN doesn\'t work any more. Join again.' : m.error;
+        gameMsgCls = 'err';
+        if (!/Too many/.test(m.error)) forget();
+      }
+    } catch (e) {
+      if (seq !== gameSeq) return;
+      gameMsg = 'The guessing game is out to lunch (' + e.message + ').'; gameMsgCls = 'err';
+    }
+    renderGame(); renderBoard(); renderOracle(stats());
+  }
+
+  const ordName = o => o === 'MIX' ? 'MIXED' : o;
+  const TAUNTS = [
+    'You think you can beat Evangeline? Make your guess!',
+    'Evangeline has already stirred the goo. Your move.',
+    'Think you know the cutlery better than a root vegetable? Prove it.',
+    'The goo is bubbling. Get your guess in before 11:30.',
+    'Knife first? Spoon first? Put your name on it.',
+    'Evangeline is feeling smug today. Humble her.',
+    'Every exact guess is a point. Evangeline is counting hers.',
+    'No goo required. Just gut feeling and a little courage.',
+    'Evangeline says nobody can out-guess an artichoke. Is she right?',
+    'Fork on the left? Feeling lucky? Lock it in.',
+  ];
+  function renderGame() {
+    const el = $('game');
+    $('gameNote').textContent = TAUNTS[Math.floor(dateOf(cph().day) / 864e5) % TAUNTS.length]; // a new one each day
+    const msg = gameMsg ? `<p class="gmsg ${gameMsgCls}" role="status">${esc(gameMsg)}</p>` : '';
+    if (!me) {
+      if (!el.querySelector('#joinForm')) { // don't wipe what someone is typing
+        el.innerHTML = `<div class="avpick" role="radiogroup" aria-label="Pick your vegetable">${avPicker(pickAv)}</div>
+          <p class="avname">You'll be <b id="avName"></b></p>
+          <form class="join" id="joinForm" autocomplete="off">
+            <label>NAME<input id="gName" maxlength="20" required autocomplete="nickname" spellcheck="false"></label>
+            <label>PIN<input id="gPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" title="4 digits"></label>
+            <button class="btn primary" type="submit">JOIN</button>
+          </form><div id="gMsg"></div>
+          <p class="small">New here? Pick a vegetable, a name and any 4 digits. Already playing? Same name and PIN, on any device. This browser will remember you.</p>`;
+      }
+      el.querySelectorAll('[data-av]').forEach(b => b.setAttribute('aria-checked', b.dataset.av === pickAv));
+      $('avName').textContent = AVATARS[pickAv].name;
+      el.querySelector('#gMsg').innerHTML = msg;
+      el.querySelector('#joinForm button').disabled = gameBusy;
+      return;
+    }
+    const open = gameOpenDays();
+    if (!open.includes(gameDay)) gameDay = open[0] || null;
+    const today = cph().day;
+    const tag = d => d === today ? 'TODAY · ' : d === addDays(today, 1) ? 'TOMORROW · ' : '';
+    const tabs = open.map(d => `<button type="button" class="gday" data-gday="${d}" aria-pressed="${d === gameDay}">
+        <span>${tag(d)}${short(d)}</span>${mine[d] ? glyph(mine[d]) : '<span class="none">no guess yet</span>'}</button>`).join('');
+    const cur = mine[gameDay];
+    const opts = ALL.map(o => `<button type="button" class="gopt" data-gord="${o}" aria-pressed="${cur === o}" ${gameBusy ? 'disabled' : ''}
+        aria-label="${esc(label(o).toLowerCase())}">${glyph(o)}<span>${ordName(o)}</span></button>`).join('');
+    const status = !gameDay ? 'Nothing to guess right now. Come back later.'
+      : cur ? `Your guess for ${short(gameDay)} is <b>${ordName(cur)}</b>. You can change it until ${CUTOFF}${gameDay === today ? '' : ' on ' + short(gameDay)}.`
+      : `What will ${gameDay === today ? 'today' : short(gameDay)} be? Tap an order.`;
+    const ins = board.filter(g => g.day === gameDay);
+    const who = ins.length ? `<span class="gwho-l">In for ${short(gameDay)}:</span>` + ins.map(g =>
+      `<span class="pl">${avatarHtml(g.name, g.avatar)}${esc(g.name)}${g.bot && g.ord ? ` (${ordName(g.ord)})` : ''}</span>`).join('') : '';
+    el.innerHTML = `<div class="gme">
+        <button type="button" class="avbtn" data-gact="av" aria-expanded="${avOpen}" title="Change your vegetable">${avatarHtml(me.name, me.avatar)}</button>
+        <span class="who">Playing as <b>${esc(me.name)}</b></span>
+        <button type="button" class="linkish" data-gact="out">Not you?</button></div>
+      ${avOpen ? `<div class="avpick" role="radiogroup" aria-label="Pick your vegetable">${avPicker(AVATARS[me.avatar] ? me.avatar : '')}</div>` : ''}
+      ${gameDay ? `<div class="gdays">${tabs}</div><div class="gpick">${opts}</div>` : ''}
+      <p class="gstatus">${status}</p>${msg}${who ? `<div class="gwho">${who}</div>` : ''}`;
+  }
+
+  const avPicker = cur => AV_KEYS.map(k => `<button type="button" class="avopt" role="radio" data-av="${k}" aria-checked="${k === cur}"
+      title="${esc(AVATARS[k].name)}" aria-label="${esc(AVATARS[k].name)}">${avatarSvg(k)}</button>`).join('');
+
+  function renderBoard() {
+    const el = $('board');
+    const today = cph().day;
+    const done = board.filter(g => g.ord && entries.has(g.day) && g.day <= today);
+    const P = new Map();
+    done.forEach(g => {
+      const r = P.get(g.name) || { name: g.name, bot: g.bot, avatar: g.avatar, pts: 0, n: 0 };
+      r.n++;
+      if (g.ord === entries.get(g.day)) r.pts++;
+      P.set(g.name, r);
+    });
+    if (!P.size) { el.innerHTML = '<p class="dim">No scores yet. Points appear once a guessed day has been logged.</p>'; return; }
+    const rows = [...P.values()].sort((a, b) => b.pts - a.pts || a.n - b.n || a.name.localeCompare(b.name));
+    const nth = r => ['1ST', '2ND', '3RD'][r - 1] || r + 'TH';
+    let h = '<table class="lb"><thead><tr><th></th><th>PLAYER</th><th class="r">PLAYED</th><th class="r">POINTS</th></tr></thead><tbody>';
+    rows.forEach(r => {
+      const rank = 1 + rows.filter(x => x.pts > r.pts).length;
+      const isMe = me && r.name.toLowerCase() === me.name.toLowerCase();
+      h += `<tr class="${isMe ? 'me' : ''}${rank === 1 ? ' top' : ''}"><td class="rk">${nth(rank)}</td>
+        <td class="nm">${avatarHtml(r.name, r.avatar)}${esc(r.name)}${r.bot ? '<span class="tag">PSYCHIC</span>' : ''}${isMe ? '<span class="tag you">YOU</span>' : ''}</td>
+        <td class="r played">${r.n}</td><td class="r pts">${r.pts}</td></tr>`;
+    });
+    const last = done.reduce((m, g) => g.day > m ? g.day : m, '');
+    const ans = entries.get(last);
+    h += `</tbody></table><p class="lastround">Last round, ${short(last)}: ${glyph(ans)} ` + done.filter(g => g.day === last).map(g =>
+      `<span class="pl ${g.ord === ans ? 'hit' : 'miss'}" data-tip="${esc(esc(g.name))} guessed <span class='code'>${ordName(g.ord)}</span>">${avatarHtml(g.name, g.avatar)}${esc(g.name)} ${g.ord === ans ? '✓' : '✗'}</span>`).join('') + '</p>';
+    el.innerHTML = h;
+  }
+
+  $('game').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (gameBusy) return;
+    const name = $('gName').value, pin = $('gPin').value;
+    gameBusy = true; gameMsg = ''; renderGame();
+    try {
+      const r = await game.join(name, pin, pickAv);
+      if (r.ok) { me = { name: r.name, pin, avatar: r.avatar }; localStorage.setItem(LS_ME, JSON.stringify(me)); gameMsg = ''; }
+      else { gameMsg = r.error; gameMsgCls = 'err'; }
+    } catch (err) { gameMsg = 'JOIN FAILED: ' + err.message; gameMsgCls = 'err'; }
+    gameBusy = false;
+    if (me) await refreshGame(); else renderGame();
+  });
+  $('game').addEventListener('click', async e => {
+    const tab = e.target.closest('[data-gday]');
+    if (tab) { gameDay = tab.dataset.gday; gameMsg = ''; renderGame(); return; }
+    if (e.target.closest('[data-gact="out"]')) { forget(); avOpen = false; gameMsg = ''; renderGame(); renderBoard(); return; }
+    if (e.target.closest('[data-gact="av"]')) { avOpen = !avOpen; renderGame(); return; }
+    const av = e.target.closest('[data-av]');
+    if (av && !me) { pickAv = av.dataset.av; renderGame(); return; }
+    if (av && me && !gameBusy) {
+      const before = me.avatar;
+      me.avatar = av.dataset.av; avOpen = false; gameBusy = true; renderGame(); renderBoard();
+      try {
+        const r = await game.setAvatar(me.name, me.pin, me.avatar);
+        if (!r.ok) { me.avatar = before; gameMsg = r.error; gameMsgCls = 'err'; }
+      } catch (err) { me.avatar = before; gameMsg = 'COULD NOT CHANGE AVATAR: ' + err.message; gameMsgCls = 'err'; }
+      gameBusy = false;
+      await refreshGame();
+      return;
+    }
+    const b = e.target.closest('[data-gord]');
+    if (!b || gameBusy || !me || !gameDay) return;
+    const ord = b.dataset.gord, day = gameDay, before = mine[day];
+    if (before === ord) return;
+    gameBusy = true; mine[day] = ord; gameMsg = ''; renderGame();
+    const undo = () => { if (before) mine[day] = before; else delete mine[day]; };
+    try {
+      const r = await game.guess(me.name, me.pin, day, ord);
+      if (!r.ok) { undo(); gameMsg = r.error; gameMsgCls = 'err'; }
+    } catch (err) { undo(); gameMsg = 'GUESS FAILED: ' + err.message; gameMsgCls = 'err'; }
+    gameBusy = false;
+    await refreshGame();
+  });
+  // the 11:30 cutoff and midnight change what can be guessed and what is shown
+  let gameClock = '';
+  setInterval(() => {
+    const k = gameOpenDays().join() + (cph().hm >= CUTOFF);
+    if (gameClock && k !== gameClock && !document.hidden) refreshGame();
+    gameClock = k;
+  }, 20000);
+
   // ------------------------------------------------------------- weekday matrix
   function renderWeekday(st) {
     const el = $('weekday');
     if (!el) return;
     if (!st.n) { el.innerHTML = '<p class="dim">No data yet.</p>'; return; }
     const days = [0, 1, 2, 3, 4];
-    if (st.rows.some(([d]) => wdOf(d) === 5)) days.push(5);
-    if (st.rows.some(([d]) => wdOf(d) === 6)) days.push(6);
     const m = Object.fromEntries(ALL.map(o => [o, Array(7).fill(0)]));
     const colTot = Array(7).fill(0);
     st.rows.forEach(([d, o]) => { m[o][wdOf(d)]++; colTot[wdOf(d)]++; });
@@ -903,9 +1380,7 @@
     start = addDays(start, -wdOf(start));
     const end = addDays(t, 6 - wdOf(t));
     const weeks = Math.round(dayDiff(start, end) / 7) + 1;
-    const rows = [0, 1, 2, 3, 4];
-    if (st.some(([d]) => wdOf(d) === 5) || wdOf(t) === 5) rows.push(5);
-    if (st.some(([d]) => wdOf(d) === 6) || wdOf(t) === 6) rows.push(6);
+    const rows = [0, 1, 2, 3, 4]; // no food at the weekend, so no weekend rows
 
     let h = `<div class="cal" style="grid-template-columns: auto repeat(${weeks}, ${PIXEL ? 'var(--cell-w)' : '22px'})"><div></div>`;
     let lastM = -1;
@@ -977,7 +1452,7 @@
   function renderAll() {
     const st = stats();
     const first = st.rows[0];
-    renderEntry(); renderHud(st); renderFreq(st); renderOracle(st);
+    renderEntry(); renderHud(st); renderFreq(st); renderOracle(st); renderGame(); renderBoard();
     renderWeekday(st); renderPosition(st); renderPattern(st); renderHistory();
   }
 
@@ -1030,6 +1505,7 @@
       // keep an unsaved draft / correction; otherwise show what is stored
       if (!editing && (!quiet || isEmpty() || entries.has(sel))) setDraftFromEntry();
       if (!DEMO) $('banner').hidden = true;
+      refreshGame();
     } catch (e) {
       const b = $('banner');
       b.hidden = false; b.className = 'banner error';
@@ -1043,7 +1519,10 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     const t = todayKey();
-    if (t !== lastToday) { if (sel === lastToday) sel = t; lastToday = t; }
+    if (t !== lastToday) { // was on the newest loggable day → follow it
+      if (sel === (isWeekend(lastToday) ? prevWorkday(lastToday) : lastToday)) sel = lastWorkday();
+      lastToday = t;
+    }
     load(true);
   });
 

@@ -52,6 +52,15 @@ If that happens, click **Restore** in the dashboard. No data is lost.
 - Drag each utensil into its container, left to right as you see them at the station.
   You can also tap a utensil to put it in the next empty container. Tap a container to empty it.
   Choose **MIXED** if there's no clean order.
-- Use ◀ ▶ (or tap a day in the history) to fill in past days. Each day can be logged once;
+- Use ◀ ▶ (or tap a day in the history) to fill in past workdays (weekends are skipped: no food, no cutlery). Each day can be logged once;
   after that it's locked, and **CORRECT A MISTAKE** unlocks it for a fix.
 - Keyboard: `F` `K` `S` place utensils, `M` = mixed, `Backspace` = undo, `Enter` = save, `←` `→` change day.
+
+## Guessing game
+- Join with a name and a 4-digit PIN. The browser remembers you; on another device, use the same name and PIN.
+- Guess today's order until **11:30** (Copenhagen time), or the next workday's any time. You can change your guess until the cutoff.
+- Guesses stay hidden until 11:30 (or until the day is logged). Only exact matches score.
+- Evangeline plays too, with the same formula as the fortune-teller panel.
+- The rules live in `supabase/migrations/20261216100000_guesses.sql`. Run it **before** uploading the new page.
+  Forgotten PIN: reset it in the SQL Editor (the score is kept):
+  `update players set pin_hash = extensions.crypt('1234', extensions.gen_salt('bf')), fails = 0, locked_until = null where lower(name) = 'bo';`
